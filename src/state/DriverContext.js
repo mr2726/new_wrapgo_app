@@ -17,7 +17,7 @@ export function DriverProvider({userId, children}) {
     }
 
     try {
-      const {data, error} = await supabase.from('drivers').select('*').eq('userid', userId).single();
+      const {data, error} = await supabase.from('drivers').select('*').eq('userid', userId).maybeSingle();
       if (error) {
         console.error('[DriverContext] Query error:', error.message);
         throw error;
