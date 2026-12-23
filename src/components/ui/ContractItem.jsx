@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLocale, t} from '../../i18n/translate';
 import React from "react";
 import {View, Image, StyleSheet, Pressable, Alert} from "react-native";
 import {Text} from './LocalizedText';
@@ -45,7 +45,7 @@ const formatDateTimeLabel = (value) => {
         return '-';
     }
 
-    return new Intl.DateTimeFormat(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
+    return new Intl.DateTimeFormat(getLocale(), {
         weekday: 'short',
         month: 'short',
         day: '2-digit',

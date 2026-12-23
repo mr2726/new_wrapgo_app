@@ -2,7 +2,7 @@ import React from 'react';
 import {StyleSheet, Text as NativeText, TextInput as NativeTextInput} from 'react-native';
 import {getLanguage} from '../../i18n/translate';
 
-const fontMap = {
+const armenianFontMap = {
     LufgaThin: 'NotoSansArmenian_400Regular',
     LufgaExtraLight: 'NotoSansArmenian_400Regular',
     LufgaLight: 'NotoSansArmenian_400Regular',
@@ -14,9 +14,23 @@ const fontMap = {
     LufgaBlack: 'NotoSansArmenian_700Bold',
 };
 
+const russianFontMap = {
+    LufgaThin: 'NotoSans_400Regular',
+    LufgaExtraLight: 'NotoSans_400Regular',
+    LufgaLight: 'NotoSans_400Regular',
+    LufgaRegular: 'NotoSans_400Regular',
+    LufgaMedium: 'NotoSans_500Medium',
+    LufgaSemiBold: 'NotoSans_600SemiBold',
+    LufgaBold: 'NotoSans_700Bold',
+    LufgaExtraBold: 'NotoSans_700Bold',
+    LufgaBlack: 'NotoSans_700Bold',
+};
+
 const localizedStyle = (style) => {
-    if (getLanguage() !== 'hy') return style;
+    const language = getLanguage();
+    if (language !== 'hy' && language !== 'ru') return style;
     const fontFamily = StyleSheet.flatten(style)?.fontFamily;
+    const fontMap = language === 'hy' ? armenianFontMap : russianFontMap;
     return fontMap[fontFamily] ? [style, {fontFamily: fontMap[fontFamily]}] : style;
 };
 

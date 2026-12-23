@@ -348,13 +348,14 @@ Output:
 
 ## Localization
 
-Armenian (`hy`) is the default language; English (`en`) is also available. Open **Settings → Language** to switch immediately. The selection is stored in AsyncStorage under `wrapgo-language` and survives restarts and logout. It is not tied to a user account.
+Armenian (`hy`) is the default language; English (`en`) and Russian (`ru`) are also available. Open **Settings → Language** to switch immediately. The selection is stored in AsyncStorage under `wrapgo-language` and survives restarts and logout. It is not tied to a user account.
 
 - English copy: `src/i18n/en.json`
 - Armenian copy: `src/i18n/hy.json`
+- Russian copy: `src/i18n/ru.json`
 - Translation and language preference: `src/i18n/translate.js` and `src/i18n/index.js`
-- Use `t("English text", {parameter: value})` for visible strings and add the exact same key to both JSON files. Keep placeholder names identical; names, emails and other user data should not be translated.
-- Armenian text uses bundled Noto Sans Armenian fonts; English keeps the existing Lufga fonts.
+- Use `t("English text", {parameter: value})` for visible strings and add the exact same key to all three JSON files. Keep placeholder names identical; names, emails and other user data should not be translated.
+- Armenian and Russian text use bundled Noto Sans Armenian and Noto Sans fonts respectively; English keeps the existing Lufga fonts.
 
 ## Design System
 

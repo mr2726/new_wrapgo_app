@@ -18,6 +18,10 @@ import { NotoSansArmenian_400Regular } from '@expo-google-fonts/noto-sans-armeni
 import { NotoSansArmenian_500Medium } from '@expo-google-fonts/noto-sans-armenian/500Medium';
 import { NotoSansArmenian_600SemiBold } from '@expo-google-fonts/noto-sans-armenian/600SemiBold';
 import { NotoSansArmenian_700Bold } from '@expo-google-fonts/noto-sans-armenian/700Bold';
+import { NotoSans_400Regular } from '@expo-google-fonts/noto-sans/400Regular';
+import { NotoSans_500Medium } from '@expo-google-fonts/noto-sans/500Medium';
+import { NotoSans_600SemiBold } from '@expo-google-fonts/noto-sans/600SemiBold';
+import { NotoSans_700Bold } from '@expo-google-fonts/noto-sans/700Bold';
 import {
   ensureLocationTrackingStarted,
   getLocationTrackingPrerequisites,
@@ -46,6 +50,10 @@ function AppContent({language}) {
     NotoSansArmenian_500Medium,
     NotoSansArmenian_600SemiBold,
     NotoSansArmenian_700Bold,
+    NotoSans_400Regular,
+    NotoSans_500Medium,
+    NotoSans_600SemiBold,
+    NotoSans_700Bold,
   });
 
   if (fontError) {

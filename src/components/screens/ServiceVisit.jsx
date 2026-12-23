@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLanguage, getLocale, t} from '../../i18n/translate';
 import {View, StyleSheet, Image, Alert} from "react-native";
 import {Text} from '../ui/LocalizedText';
 import React, {useEffect} from "react";
@@ -23,7 +23,7 @@ const formatDateTime = (value) => {
     const month = String(safeValue.getMonth() + 1).padStart(2, '0');
     const year = safeValue.getFullYear();
 
-    const formattedTime = safeValue.toLocaleTimeString(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
+    const formattedTime = safeValue.toLocaleTimeString(getLocale(), {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,

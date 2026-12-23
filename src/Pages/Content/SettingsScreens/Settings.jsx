@@ -12,6 +12,8 @@ import {logout} from "../../../components/service/service";
 import {useLanguage} from '../../../i18n';
 // ----------------------------------------------------------------
 
+const languageNames = {hy: 'languageHyName', en: 'languageEnName', ru: 'languageRuName'};
+
 export default function Settings ({setPage, setSettingsPage, onLogout, onAccountDeleted}) {
     const {language, changeLanguage} = useLanguage();
     const [isDeleting, setIsDeleting] = React.useState(false);
@@ -67,6 +69,7 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
         Alert.alert(t("Language"), t("Choose your language"), [
             {text: t("languageHyName"), onPress: () => select('hy')},
             {text: t("languageEnName"), onPress: () => select('en')},
+            {text: t("languageRuName"), onPress: () => select('ru')},
             {text: t("Cancel"), style: 'cancel'},
         ]);
     };
@@ -74,7 +77,7 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
     const settingsContent = [
         {
             title: t("Language"),
-            subtitle: language === 'hy' ? t("languageHyName") : t("languageEnName"),
+            subtitle: t(languageNames[language]),
             icon: 'globe',
             onPress: handleLanguage,
         },

@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLocale, t} from '../../i18n/translate';
 import React from 'react';
 import {Alert, Platform, Pressable, StyleSheet, View} from 'react-native';
 import {Text} from './LocalizedText';
@@ -15,7 +15,7 @@ const formatDate = (value) => {
 };
 
 const formatTime = (value) => {
-    return value.toLocaleTimeString(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
+    return value.toLocaleTimeString(getLocale(), {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
@@ -96,7 +96,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                                 display="spinner"
                                 onChange={handleIOSDateChange}
                                 minimumDate={minimumDate}
-                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
+                                locale={getLocale()}
                                 textColor={colors.textPrimary}
                                 themeVariant="dark"
                                 style={styles.iosPicker}
@@ -112,7 +112,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                                 mode="time"
                                 display="spinner"
                                 onChange={handleIOSTimeChange}
-                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
+                                locale={getLocale()}
                                 textColor={colors.textPrimary}
                                 themeVariant="dark"
                                 style={styles.iosPicker}

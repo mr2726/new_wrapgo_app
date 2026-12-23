@@ -1,7 +1,7 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, getLanguage, normalizeLanguage, setLanguage, subscribe, translate} from './translate';
-export {DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, LANGUAGES, SUPPORTED_LANGUAGES, formatDate, getLanguage, normalizeLanguage, setLanguage, t, translate} from './translate';
+export {DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, LANGUAGES, SUPPORTED_LANGUAGES, formatDate, getLanguage, getLocale, normalizeLanguage, setLanguage, t, translate} from './translate';
 
 export async function loadLanguage() {
     try {

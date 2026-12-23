@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLocale, t} from '../../i18n/translate';
 import {View, StyleSheet, Pressable, Modal, Platform} from 'react-native';
 import {Text} from './LocalizedText';
 import React from 'react';
@@ -150,7 +150,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                                 display="spinner"
                                 onChange={handleDateChange}
                                 maximumDate={new Date()}
-                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
+                                locale={getLocale()}
                                 style={{alignSelf: 'stretch'}}
                                 themeVariant="dark"
                             />

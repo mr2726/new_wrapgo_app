@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLanguage, getLocale, t} from '../../i18n/translate';
 import {View, ScrollView, Image, StyleSheet} from 'react-native';
 import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
@@ -53,7 +53,7 @@ const formatDateLabel = (dateValue) => {
         return '-';
     }
 
-    return new Intl.DateTimeFormat(getLanguage() === 'hy' ? 'hy-AM' : 'en-GB', {
+    return new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : getLocale(), {
         day: '2-digit',
         month: 'short',
         year: 'numeric',

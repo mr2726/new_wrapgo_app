@@ -1,4 +1,4 @@
-import {getLanguage, t} from '../../i18n/translate';
+import {getLocale, t} from '../../i18n/translate';
 /**
  * Unified DateInput component - hides platform-specific picker logic.
  * Uses PlatformConfig to determine best picker strategy per platform.
@@ -235,7 +235,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                                 value={selectedDate}
                                 mode="date"
                                 display="spinner"
-                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
+                                locale={getLocale()}
                                 onChange={handleDateChange}
                                 style={{backgroundColor: colors.surface}}
                             />
