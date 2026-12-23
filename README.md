@@ -262,6 +262,7 @@ Output:
 - [Design System](#design-system)
 - [Theme Tokens](#theme-tokens)
 - [Fonts](#fonts)
+- [Localization](#localization)
 
 ### Components
 - [Components](#components)
@@ -344,6 +345,16 @@ Output:
 - [Git AutoPush Agent](#git-autopush-agent)
 - [Conventional Commit Push Skill](#conventional-commit-push-skill)
 - [.env Configuration](#env-configuration)
+
+## Localization
+
+Armenian (`hy`) is the default language; English (`en`) is also available. Open **Settings → Language** to switch immediately. The selection is stored in AsyncStorage under `wrapgo-language` and survives restarts and logout. It is not tied to a user account.
+
+- English copy: `src/i18n/en.json`
+- Armenian copy: `src/i18n/hy.json`
+- Translation and language preference: `src/i18n/translate.js` and `src/i18n/index.js`
+- Use `t("English text", {parameter: value})` for visible strings and add the exact same key to both JSON files. Keep placeholder names identical; names, emails and other user data should not be translated.
+- Armenian text uses bundled Noto Sans Armenian fonts; English keeps the existing Lufga fonts.
 
 ## Design System
 
@@ -987,6 +998,7 @@ Path: src/Pages/Content/SettingsScreens/Settings.jsx
 Notes:
 - Renders settings actions through a `settingsContent` config array.
 - Includes navigation entries for Personal Information, Vehicle Information, and Fleet Code.
+- Includes **Language** with Armenian and English options; the selection is shown on the row and saved for future launches.
 - Uses `ScrollView` to avoid clipping on smaller screens.
 
 #### Example

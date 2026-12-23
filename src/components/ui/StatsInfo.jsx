@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from "react-native";
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import { colors, radius, spacing, typography } from "../../styles/theme";
 
@@ -8,15 +10,15 @@ export const StatsInfo = ({title, value, description, rightText}) => {
 
     return (
         <View style={styles.valueContainer}>
-            <Text style={styles.blockTitle}>{title}</Text>
+            <Text style={styles.blockTitle}>{t(title)}</Text>
             <View style={styles.loaderValueContainer}>
                 <View style={styles.valueBlock}>
                     <View style={[styles.loaderValue, {width: `${progressPercent}%`}]}></View>
                 </View>
             </View>
             <View style={{display: "flex", flexDirection: "row", justifyContent: "space-between"}}>
-                <Text style={styles.description}>{description}</Text>
-                <Text style={styles.value}>{rightText || `${progressPercent.toFixed(0)}%`}</Text>
+                <Text style={styles.description}>{t(description)}</Text>
+                <Text style={styles.value}>{t(rightText || `${progressPercent.toFixed(0)}%`)}</Text>
             </View>
         </View>
     )

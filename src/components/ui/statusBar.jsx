@@ -1,4 +1,6 @@
-import {View, Text, Pressable} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Pressable} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {Feather} from '@expo/vector-icons';
 import {colors, radius, spacing, typography} from '../../styles/theme';
@@ -16,8 +18,8 @@ export const StatusBar_ = ({style, title, description, icon, color, onPress, act
             <View style={{flex: 1, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: spacing.md}}>
                 <Feather name={icon || "info"} size={13} color={color || colors.textSecondary} />
                 <View style={{flex: 1}}>
-                    <Text style={{color: colors.textPrimary, fontSize: typography.sizeSm, fontFamily: typography.familyMedium}}>{title}</Text>
-                    <Text style={{color: colors.textSecondary, fontSize: typography.sizeXs, fontFamily: typography.familyRegular}}>{description}</Text>
+                    <Text style={{color: colors.textPrimary, fontSize: typography.sizeSm, fontFamily: typography.familyMedium}}>{t(title)}</Text>
+                    <Text style={{color: colors.textSecondary, fontSize: typography.sizeXs, fontFamily: typography.familyRegular}}>{t(description)}</Text>
                 </View>
             </View>
             {onPress ? (

@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 
@@ -77,7 +79,7 @@ export default function VehicleType({collectedData, setCollectedData, validation
             })
             .catch((err) => {
                 console.log('Vehicle lookup error:', err, 'Code:', otpValue);
-                setOtpError('Invite code not found');
+                setOtpError(t("Invite code not found"));
                 setCollectedData((prev) => ({
                     ...prev,
                     otp: otpValue,
@@ -94,21 +96,21 @@ export default function VehicleType({collectedData, setCollectedData, validation
     return (
         <View style={styles.screen}>
             <View style={styles.row}>
-                <Text style={styles.labelText}>I own this vehicle</Text>
+                <Text style={styles.labelText}>{t("I own this vehicle")}</Text>
                 <ToggleButton_ disabled={true} onPress={(value) => handleToggleChange('ownVehicle', value)} />
             </View>
 
             <View style={[styles.row, {marginTop: spacing.lg}]}>
-                <Text style={styles.labelText}>I am driving someone else's vehicle</Text>
+                <Text style={styles.labelText}>{t("I am driving someone else's vehicle")}</Text>
                 <ToggleButton_ onPress={(value) => handleToggleChange('otherVehicle', value)} />
             </View>
             {validationErrors.vehicleType ? (
-                <Text style={styles.errorText}>{validationErrors.vehicleType}</Text>
+                <Text style={styles.errorText}>{t(validationErrors.vehicleType)}</Text>
             ) : null}
             {
                 toggleState.otherVehicle && (
                     <View style={{marginTop: spacing.lg}}>
-                        <Text style={styles.OTPLable}>Enter Invite Code</Text>
+                        <Text style={styles.OTPLable}>{t("Enter Invite Code")}</Text>
                         <OTPinput
                             value={otp}
                             onChangeText={(nextOtp) => {
@@ -120,8 +122,8 @@ export default function VehicleType({collectedData, setCollectedData, validation
                             }}
                             allowLetters={true}
                         />
-                        {isOtpLoading ? <Text style={styles.helperText}>Loading vehicle data...</Text> : null}
-                        {otpError ? <Text style={styles.errorText}>{otpError}</Text> : null}
+                        {isOtpLoading ? <Text style={styles.helperText}>{t("Loading vehicle data...")}</Text> : null}
+                        {otpError ? <Text style={styles.errorText}>{t(otpError)}</Text> : null}
                     </View>
                 )
             }

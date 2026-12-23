@@ -1,4 +1,6 @@
-import {View, Text} from "react-native";
+import {t} from '../../../i18n/translate';
+import {View} from "react-native";
+import {Text} from '../../../components/ui/LocalizedText';
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {useDriver} from "../../../state/DriverContext";
@@ -78,16 +80,16 @@ export default function PersonalInfo({setPage, setSettingsPage}) {
                 savedData.email = driver?.email || initialUserData.email;
                 setStatus({
                     type: 'info',
-                    message: `Check ${result.pendingEmail} (and your current email) to confirm the email change. Your email will update after confirmation.`,
+                    message: t("Check {email} (and your current email) to confirm the email change. Your email will update after confirmation.", {email: result.pendingEmail}),
                 });
             } else {
-                setStatus({type: 'success', message: 'Personal information updated.'});
+                setStatus({type: 'success', message: t("Personal information updated.")});
             }
             setUserData(savedData);
             setInitialUserData(savedData);
         } catch (error) {
             console.error('Error updating personal info:', error);
-            setStatus({type: 'error', message: error?.message || 'Failed to update personal information.'});
+            setStatus({type: 'error', message: error?.message || t("Failed to update personal information.")});
         } finally {
             setSaving(false);
         }
@@ -118,21 +120,21 @@ export default function PersonalInfo({setPage, setSettingsPage}) {
     return (
         <FormScroll>
             <View style={{marginBottom: 50}}>
-                <TopControl title="Personal Information" setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
+                <TopControl title={t("Personal Information")} setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
             </View>
             <View>
-                <Input_ label="Full Name" editable={true} value={userData.fullName} onChangeText={(value) => handleFieldChange('fullName', value)} />
-                <Input_ label="Email" editable={true} autoCapitalize="none" type="email-address" value={userData.email} onChangeText={(value) => handleFieldChange('email', value)} />
-                <Input_ label="Phone" editable={true} value={formatPhoneDisplay(userData.phone)} onChangeText={(value) => handleFieldChange('phone', value)} />
-                <DateInput label="Member Since" disabled={true} value={userData.memberSince} />
-                <DateInput label="Date of Birthday" value={userData.dateOfBirth} onChange={(value) => handleFieldChange('dateOfBirth', value)} />
+                <Input_ label={t("Full Name")} editable={true} value={userData.fullName} onChangeText={(value) => handleFieldChange('fullName', value)} />
+                <Input_ label={t("Email")} editable={true} autoCapitalize="none" type="email-address" value={userData.email} onChangeText={(value) => handleFieldChange('email', value)} />
+                <Input_ label={t("Phone")} editable={true} value={formatPhoneDisplay(userData.phone)} onChangeText={(value) => handleFieldChange('phone', value)} />
+                <DateInput label={t("Member Since")} disabled={true} value={userData.memberSince} />
+                <DateInput label={t("Date of Birthday")} value={userData.dateOfBirth} onChange={(value) => handleFieldChange('dateOfBirth', value)} />
 
                 {!!status.message && (
                     <Text style={{color: status.type === 'error' ? '#D32F2F' : status.type === 'success' ? '#2E7D32' : '#555', marginBottom: 12}}>
-                        {status.message}
+                        {t(status.message)}
                     </Text>
                 )}
-                {hasChanges && <Button_ title={saving ? "Saving..." : "Save"} onPress={handleSave} disabled={saving} />}
+                {hasChanges && <Button_ title={saving ? t("Saving...") : t("Save")} onPress={handleSave} disabled={saving} />}
             </View>
         </FormScroll>
     )

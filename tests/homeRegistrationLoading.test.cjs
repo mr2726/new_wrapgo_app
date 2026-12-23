@@ -16,6 +16,8 @@ const load = (file, mocks, globals = {}) => {
         module, exports: module.exports, console: {log() {}, warn() {}, error() {}}, Date,
         ...globals,
         require: (name) => {
+            const localized = require('./localizationMock.cjs')(name, mocks);
+            if (localized) return localized;
             if (!(name in mocks)) throw new Error(`Unexpected dependency: ${name}`);
             return mocks[name];
         },

@@ -1,3 +1,4 @@
+import {t} from '../../i18n/translate';
 import {StyleSheet, View} from 'react-native';
 import React from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -21,7 +22,7 @@ const OnboardingContent = ({ setPage }) => {
         setSlidePage((prev) => (prev + 1) % 3);
     };
     const progress = <TopSlide slidePage={slidePage} />;
-    const button = <Button_ title={slidePage === 2 ? "Done" : "Next"} onPress={buttonHandler} disabled={false} />;
+    const button = <Button_ title={slidePage === 2 ? t("Done") : t("Next")} onPress={buttonHandler} disabled={false} />;
 
     return (
         <View style={[styles.screen, slidePage !== 0 && {

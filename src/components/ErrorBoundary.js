@@ -1,5 +1,7 @@
+import {t} from '../i18n/translate';
 import React from 'react';
-import { View, Text, StyleSheet, Button, ScrollView } from 'react-native';
+import { View, StyleSheet, Button, ScrollView } from 'react-native';
+import {Text} from './ui/LocalizedText';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -26,25 +28,25 @@ export class ErrorBoundary extends React.Component {
       return (
         <View style={styles.container}>
           <ScrollView contentContainerStyle={styles.scrollContent}>
-            <Text style={styles.title}>⚠️ App Error</Text>
-            <Text style={styles.errorMessage}>{String(this.state.error)}</Text>
+            <Text style={styles.title}>{t("⚠️ App Error")}</Text>
+            <Text style={styles.errorMessage}>{this.state.error?.message ? t("Error: {message}", {message: t(this.state.error.message)}) : String(this.state.error)}</Text>
             
             {this.state.showStack && this.state.errorInfo && (
               <View style={styles.stackContainer}>
-                <Text style={styles.stackTitle}>Stack Trace:</Text>
+                <Text style={styles.stackTitle}>{t("Stack Trace:")}</Text>
                 <Text style={styles.stackText}>
-                  {this.state.errorInfo.componentStack}
+                  {t(this.state.errorInfo.componentStack)}
                 </Text>
               </View>
             )}
             
             <Button
-              title={this.state.showStack ? 'Hide Stack' : 'Show Stack'}
+              title={this.state.showStack ? t("Hide Stack") : t("Show Stack")}
               onPress={() => this.setState({ showStack: !this.state.showStack })}
             />
             
             <Button
-              title="Restart App"
+              title={t("Restart App")}
               onPress={() => {
                 this.setState({ error: null, errorInfo: null });
               }}

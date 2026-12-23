@@ -1,4 +1,6 @@
-import {ActivityIndicator, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {getLanguage, t} from '../../i18n/translate';
+import {ActivityIndicator, ScrollView, StyleSheet, View} from 'react-native';
+import {Text} from '../ui/LocalizedText';
 import React from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -8,62 +10,62 @@ import {colors, radius, spacing, typography} from '../../styles/theme';
 const buildGateCopy = (status, errorMessage) => {
     if (!status) {
         return {
-            title: 'Preparing location tracking',
-            description: 'WrapGo is checking location permissions, GPS services, and the background task state.',
+            title: t("Preparing location tracking"),
+            description: t("WrapGo is checking location permissions, GPS services, and the background task state."),
             details: errorMessage || '',
-            retryLabel: 'Checking...',
+            retryLabel: t("Checking..."),
         };
     }
 
     if (!status.taskManagerAvailable) {
         return {
-            title: 'Background tracking needs a dev or production build',
-            description: 'Expo background location does not run fully inside Expo Go. Use a development build or a standalone binary for continuous tracking.',
-            details: errorMessage || 'Rebuild the app after adding expo-location and expo-task-manager native configuration.',
-            retryLabel: 'Check build again',
+            title: t("Background tracking needs a dev or production build"),
+            description: t("Expo background location does not run fully inside Expo Go. Use a development build or a standalone binary for continuous tracking."),
+            details: errorMessage || t("Rebuild the app after adding expo-location and expo-task-manager native configuration."),
+            retryLabel: t("Check build again"),
         };
     }
 
     if (!status.hasForegroundPermission) {
         return {
-            title: 'Foreground location permission is required',
-            description: 'WrapGo collects location data to measure the distance you drive for your advertising contract, even when the app is closed or not in use.',
-            details: errorMessage || 'Grant precise location access so the app can start and maintain driver tracking.',
-            retryLabel: 'Grant foreground access',
+            title: t("Foreground location permission is required"),
+            description: t("WrapGo collects location data to measure the distance you drive for your advertising contract, even when the app is closed or not in use."),
+            details: errorMessage || t("Grant precise location access so the app can start and maintain driver tracking."),
+            retryLabel: t("Grant foreground access"),
         };
     }
 
     if (!status.hasBackgroundPermission) {
         const iosScopeHint =
             status.foregroundScope === 'whenInUse'
-                ? 'iOS currently has "While Using the App" access only. Open Settings > WrapGo > Location and switch to "Always".'
+                ? t("iOS currently has \"While Using the App\" access only. Open Settings > WrapGo > Location and switch to \"Always\".")
                 : '';
 
         return {
-            title: 'Background location permission is required',
-            description: 'WrapGo collects location data to measure the distance you drive for your advertising contract, even when the app is closed or not in use.',
+            title: t("Background location permission is required"),
+            description: t("WrapGo collects location data to measure the distance you drive for your advertising contract, even when the app is closed or not in use."),
             details:
                 errorMessage ||
                 iosScopeHint ||
-                'If iOS previously granted Allow Once, open Settings and switch Location access to Always. On Android 11+, the system may open Settings for the background permission step.',
-            retryLabel: 'Grant background access',
+                t("If iOS previously granted Allow Once, open Settings and switch Location access to Always. On Android 11+, the system may open Settings for the background permission step."),
+            retryLabel: t("Grant background access"),
         };
     }
 
     if (!status.servicesEnabled) {
         return {
-            title: 'Turn on device location services',
-            description: 'WrapGo cannot start foreground or background tracking until GPS and device location services are enabled.',
-            details: errorMessage || 'After enabling location services on the device, come back and retry.',
-            retryLabel: 'I enabled location services',
+            title: t("Turn on device location services"),
+            description: t("WrapGo cannot start foreground or background tracking until GPS and device location services are enabled."),
+            details: errorMessage || t("After enabling location services on the device, come back and retry."),
+            retryLabel: t("I enabled location services"),
         };
     }
 
     return {
-        title: 'Location tracking could not start',
-        description: 'WrapGo has the required permissions, but the background location task is not running yet.',
-        details: errorMessage || 'Retry to register the task and foreground service again.',
-        retryLabel: 'Start tracking again',
+        title: t("Location tracking could not start"),
+        description: t("WrapGo has the required permissions, but the background location task is not running yet."),
+        details: errorMessage || t("Retry to register the task and foreground service again."),
+        retryLabel: t("Start tracking again"),
     };
 };
 
@@ -76,7 +78,7 @@ export default function LocationPermissionGate({
 }) {
     const copy = React.useMemo(
         () => buildGateCopy(status, errorMessage),
-        [errorMessage, status]
+        [errorMessage, status, getLanguage()]
     );
 
     const insets = useSafeAreaInsets();
@@ -90,19 +92,19 @@ export default function LocationPermissionGate({
             ]}
         >
             <View style={styles.card}>
-                <Text style={styles.eyebrow}>Continuous location tracking</Text>
-                <Text style={styles.title}>{copy.title}</Text>
-                <Text style={styles.description}>{copy.description}</Text>
-                {!!copy.details && <Text style={styles.details}>{copy.details}</Text>}
+                <Text style={styles.eyebrow}>{t("Continuous location tracking")}</Text>
+                <Text style={styles.title}>{t(copy.title)}</Text>
+                <Text style={styles.description}>{t(copy.description)}</Text>
+                {!!copy.details && <Text style={styles.details}>{t(copy.details)}</Text>}
 
                 <View style={styles.actions}>
                     <Button_
-                        title={busy ? 'Working...' : copy.retryLabel}
+                        title={busy ? t("Working...") : copy.retryLabel}
                         onPress={onRetry}
                         disabled={busy}
                     />
                     <Button_
-                        title="Open Settings"
+                        title={t("Open Settings")}
                         onPress={onOpenSettings}
                         disabled={busy}
                         style={styles.secondaryButton}
@@ -113,7 +115,7 @@ export default function LocationPermissionGate({
                     <View style={styles.loaderRow}>
                         <ActivityIndicator color={colors.accent} />
                         <Text style={styles.loaderText}>
-                            Waiting for the latest permission and task status.
+                            {t("Waiting for the latest permission and task status.")}
                         </Text>
                     </View>
                 )}

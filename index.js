@@ -1,4 +1,5 @@
 import { registerRootComponent } from 'expo';
+import './src/components/service/location/task';
 
 console.log('[App Startup] Loading app...');
 

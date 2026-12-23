@@ -1,14 +1,15 @@
+import {t} from '../../i18n/translate';
 import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   TouchableOpacity,
-  Text,
   Image,
   StyleSheet,
   Linking,
   Alert,
   AppState,
 } from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import {CameraView, useCameraPermissions} from 'expo-camera';
 import {colors, spacing, typography} from '../../styles/theme';
 import {Button_} from '../../components/ui/buttons';
@@ -29,7 +30,7 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
                 // Permission denied
             }
         } catch (error) {
-            setCaptureError(error?.message || 'Could not request camera access.');
+            setCaptureError(error?.message || t("Could not request camera access."));
         }
     }, [requestPermission]);
 
@@ -44,7 +45,7 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
         const subscription = AppState.addEventListener('change', (state) => {
             if (state === 'active') {
                 getPermission().catch((error) => {
-                    setCaptureError(error?.message || 'Could not check camera access.');
+                    setCaptureError(error?.message || t("Could not check camera access."));
                 });
             }
         });
@@ -62,12 +63,12 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
         try {
             const result = await cameraRef.current.takePictureAsync({quality: 0.8});
             if (!result?.uri) {
-                throw new Error('No photo was captured.');
+                throw new Error(t("No photo was captured."));
             }
             setPhoto(result.uri);
             setCollectedData({...collectedData, selfieLocalUri: result.uri, selfie: null});
         } catch (error) {
-            setCaptureError(error?.message || 'Failed to take the selfie. Please try again.');
+            setCaptureError(error?.message || t("Failed to take the selfie. Please try again."));
         }
     };
 
@@ -82,14 +83,14 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
     if (!permission.granted) {
         return (
             <View style={styles.center}>
-                <Text style={styles.permissionTitle}>Camera access is required</Text>
+                <Text style={styles.permissionTitle}>{t("Camera access is required")}</Text>
                 <Text style={styles.permissionText}>
-                    A selfie is mandatory to complete your registration. Grant camera access to continue.
+                    {t("A selfie is mandatory to complete your registration. Grant camera access to continue.")}
                 </Text>
                 {permission.canAskAgain ? (
-                    <Button_ title="Grant Camera Access" onPress={requestCameraAccess} style={{marginTop: spacing.lg}} />
+                    <Button_ title={t("Grant Camera Access")} onPress={requestCameraAccess} style={{marginTop: spacing.lg}} />
                 ) : (
-                    <Button_ title="Open Settings" onPress={() => Linking.openSettings().catch(() => {})} style={{marginTop: spacing.lg}} />
+                    <Button_ title={t("Open Settings")} onPress={() => Linking.openSettings().catch(() => {})} style={{marginTop: spacing.lg}} />
                 )}
             </View>
         );
@@ -107,11 +108,11 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
                         <View style={[styles.corner, styles.bottomRight]} />
                         {cameraTextState && (
                             <Text style={styles.textInCamera}>
-                                Scan your face to verify your identity
+                                {t("Scan your face to verify your identity")}
                             </Text>
                         )}
                     </View>
-                    {captureError ? <Text style={styles.errorText}>{captureError}</Text> : null}
+                    {captureError ? <Text style={styles.errorText}>{t(captureError)}</Text> : null}
                     <TouchableOpacity style={styles.captureButton} onPress={takeSelfie}>
                         <View style={styles.innerCircle} />
                     </TouchableOpacity>
@@ -120,10 +121,10 @@ export default function SelfieScreen({collectedData, setCollectedData, validatio
                 <>
                     <Image source={{uri: photo}} style={styles.preview} />
                     {validationErrors?.selfie ? (
-                        <Text style={styles.errorText}>{validationErrors.selfie}</Text>
+                        <Text style={styles.errorText}>{t(validationErrors.selfie)}</Text>
                     ) : null}
                     <TouchableOpacity style={styles.retakeButton} onPress={retake}>
-                        <Text style={styles.buttonText}>Again</Text>
+                        <Text style={styles.buttonText}>{t("Again")}</Text>
                     </TouchableOpacity>
                 </>
             )}

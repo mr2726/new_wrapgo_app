@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from "react-native";
+import {t} from '../../../i18n/translate';
+import {View, StyleSheet} from "react-native";
+import {Text} from '../../../components/ui/LocalizedText';
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors, spacing, typography } from "../../../styles/theme";
@@ -51,12 +53,12 @@ export default function FleetCode({code = "", userEmail = "", setSettingsPage}) 
         setSuccessText("");
 
         if (!nextCode) {
-            setErrorText("Please enter fleet code");
+            setErrorText(t("Please enter fleet code"));
             return;
         }
 
         if (!email) {
-            setErrorText("User email not found");
+            setErrorText(t("User email not found"));
             return;
         }
 
@@ -75,13 +77,13 @@ export default function FleetCode({code = "", userEmail = "", setSettingsPage}) 
                 setInitialFleetCode(nextCode);
             }
 
-            setSuccessText("Fleet code updated");
+            setSuccessText(t("Fleet code updated"));
         } catch (error) {
             console.error("Failed to update fleet code:", error);
             setErrorText(
                 error?.code === "PGRST116"
-                    ? "Fleet code does not exist"
-                    : (error?.message || "Could not update fleet code. Please try again.")
+                    ? t("Fleet code does not exist")
+                    : (error?.message || t("Could not update fleet code. Please try again."))
             );
         } finally {
             setIsSaving(false);
@@ -91,9 +93,9 @@ export default function FleetCode({code = "", userEmail = "", setSettingsPage}) 
     return (
         <FormScroll contentContainerStyle={styles.infoBlock}>
             <View style={{marginBottom: 50}}>
-                <TopControl title="Fleet Code" setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
+                <TopControl title={t("Fleet Code")} setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
             </View>
-            <Text style={styles.title}>Fleet Code</Text>
+            <Text style={styles.title}>{t("Fleet Code")}</Text>
             <Input_
                 value={fleetCode}
                 editable={true}
@@ -103,13 +105,13 @@ export default function FleetCode({code = "", userEmail = "", setSettingsPage}) 
                     setSuccessText("");
                 }}
             />
-            <Text style={styles.description}>This code is linked to your account ({email}) and is used to identify your fleet.</Text>
+            <Text style={styles.description}>{t("This code is linked to your account ({email}) and is used to identify your fleet.", {email})}</Text>
 
-            {!!errorText && <Text style={styles.errorText}>{errorText}</Text>}
-            {!!successText && <Text style={styles.successText}>{successText}</Text>}
+            {!!errorText && <Text style={styles.errorText}>{t(errorText)}</Text>}
+            {!!successText && <Text style={styles.successText}>{t(successText)}</Text>}
 
             {hasChanges && (
-                <Button_ title={isSaving ? "Saving..." : "Save Code"} onPress={handleSave} disabled={isSaving} />
+                <Button_ title={isSaving ? t("Saving...") : t("Save Code")} onPress={handleSave} disabled={isSaving} />
             )}
         </FormScroll>
     )

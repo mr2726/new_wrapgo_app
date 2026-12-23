@@ -74,7 +74,7 @@ export function Menu({items, onSelect, current}) {
         const iconSource = getIconSource(item.img);
         const isActive = index === activeIndex;
         return (
-          <Pressable key={index} style={styles.menuItem} onPress={() => handlePress(item, index)}>
+          <Pressable key={index} style={styles.menuItem} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => handlePress(item, index)}>
             <Image source={iconSource} style={styles.icon} contentFit="contain" tintColor={isActive ? colors.black : colors.textMuted} />
           </Pressable>
         );

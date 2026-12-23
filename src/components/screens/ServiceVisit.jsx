@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Image, Alert} from "react-native";
+import {getLanguage, t} from '../../i18n/translate';
+import {View, StyleSheet, Image, Alert} from "react-native";
+import {Text} from '../ui/LocalizedText';
 import React, {useEffect} from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {colors} from "../../styles/theme";
@@ -21,7 +23,7 @@ const formatDateTime = (value) => {
     const month = String(safeValue.getMonth() + 1).padStart(2, '0');
     const year = safeValue.getFullYear();
 
-    const formattedTime = safeValue.toLocaleTimeString('en-US', {
+    const formattedTime = safeValue.toLocaleTimeString(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
@@ -43,13 +45,13 @@ const pickValue = (...values) => {
         }
     }
 
-    return 'Not specified';
+    return t("Not specified");
 };
 
 const normalizeServiceOptions = (services) => (Array.isArray(services) ? services : [])
     .map((service, index) => ({
         value: String(service?.id ?? service?.service_id ?? service?.name ?? index),
-        label: String(service?.name ?? service?.title ?? service?.city ?? `Service ${index + 1}`),
+        label: String(service?.name ?? service?.title ?? service?.city ?? t("Service {number}", {number: index + 1})),
         coordinate: buildCoordinate(service),
         raw: service,
     }));
@@ -67,7 +69,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
     const [expiredDraft, setExpiredDraft] = React.useState(false);
     const draftKey = userId && contractId != null ? `service-visit-date:${userId}:${contractId}` : null;
 
-    const serviceOptions = React.useMemo(() => normalizeServiceOptions(serviceLocation), [serviceLocation]);
+    const serviceOptions = React.useMemo(() => normalizeServiceOptions(serviceLocation), [serviceLocation, getLanguage()]);
     const selectedServiceOption = React.useMemo(
         () => serviceOptions.find((option) => option.raw === selectedService) || serviceOptions[0] || null,
         [selectedService, serviceOptions]
@@ -102,7 +104,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
 
                 console.warn('Failed to load wrap_services:', error);
                 setServiceLocation([]);
-                setServiceLocationError(error?.message || 'Failed to load services.');
+                setServiceLocationError(error?.message || t("Failed to load services."));
             } finally {
                 if (isMounted) {
                     setIsServiceLocationLoading(false);
@@ -127,7 +129,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
 
         if (!contract || !draftKey) {
             if (contract) {
-                setVisitError('Could not identify your contract or account. Please reopen this page.');
+                setVisitError(t("Could not identify your contract or account. Please reopen this page."));
                 setIsVisitLoading(false);
             }
             return undefined;
@@ -154,7 +156,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
                 }
             } catch (error) {
                 console.warn('Failed to load service visit:', error);
-                if (isMounted) setVisitError('Could not load your service visit. Please reopen this page and try again.');
+                if (isMounted) setVisitError(t("Could not load your service visit. Please reopen this page and try again."));
             } finally {
                 if (isMounted) setIsVisitLoading(false);
             }
@@ -173,7 +175,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
             .then(() => AsyncStorage.setItem(draftKey, date.toISOString()))
             .catch((error) => {
                 console.warn('Failed to save service visit date:', error);
-                Alert.alert('Could not save date', 'Your selected date may not be restored. Please try again.');
+                Alert.alert(t("Could not save date"), t("Your selected date may not be restored. Please try again."));
             })
             .finally(() => {
                 if (pendingDraftWrites.get(draftKey) === write) pendingDraftWrites.delete(draftKey);
@@ -185,7 +187,7 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
         try {
             await openServiceNavigation(selectedService);
         } catch (error) {
-            Alert.alert('Map unavailable', error?.message || 'Could not open the map.');
+            Alert.alert(t("Map unavailable"), error?.message || t("Could not open the map."));
         }
     }, [selectedService]);
 
@@ -197,11 +199,11 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
         const targetService = selectedService || serviceLocation[0] || null;
 
         if (!targetService) {
-            Alert.alert('Service not selected', 'Please select a service first.');
+            Alert.alert(t("Service not selected"), t("Please select a service first."));
             return;
         }
         if (!isFutureVisit(visitDateTime)) {
-            Alert.alert('Invalid visit time', 'Please select a date and time in the future.');
+            Alert.alert(t("Invalid visit time"), t("Please select a date and time in the future."));
             return;
         }
 
@@ -215,10 +217,10 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
             });
 
             setIsRegistered(true);
-            Alert.alert('Success', 'Service visit details sent successfully.');
+            Alert.alert(t("Success"), t("Service visit details sent successfully."));
         } catch (error) {
             console.warn('Failed to send service visit details:', error);
-            Alert.alert('Send failed', error?.message || 'Could not send service visit details.');
+            Alert.alert(t("Send failed"), error?.message || t("Could not send service visit details."));
         } finally {
             setIsSubmitting(false);
         }
@@ -227,8 +229,8 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
     if (!contract) {
         return (
             <View style={styles.container}>
-                <Text style={styles.title}>Service Visit Contracts</Text>
-                <Text style={styles.secondaryText}>No service visit contract found yet.</Text>
+                <Text style={styles.title}>{t("Service Visit Contracts")}</Text>
+                <Text style={styles.secondaryText}>{t("No service visit contract found yet.")}</Text>
             </View>
         );
     }
@@ -239,40 +241,40 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
                 <Image source={{uri: contract.document}} style={styles.image} />
                 <View>
-                    <Text style={styles.title}>{contract.name}</Text>
-                    <Text style={styles.secondaryText}>{contract.city}</Text>
+                    <Text style={styles.title}>{t(contract.name)}</Text>
+                    <Text style={styles.secondaryText}>{t(contract.city)}</Text>
                 </View>
             </View>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10}}>
                 <MapMark style={{marginTop: 10}} width={20} height={20} fill={colors.primary} />
-                <Text style={styles.secondaryText}>Service Center Location</Text>
+                <Text style={styles.secondaryText}>{t("Service Center Location")}</Text>
             </View>
             {isRegistered ? (
-                <Text style={styles.secondaryText}>{selectedService?.name || 'Service location unavailable'}</Text>
+                <Text style={styles.secondaryText}>{t(selectedService?.name || t("Service location unavailable"))}</Text>
             ) : (
                 <Selector_
-                    label="Select service"
+                    label={t("Select service")}
                     options={serviceOptions}
                     value={selectedServiceOption}
                     onValueChange={(option) => setSelectedService(option.raw)}
                 />
             )}
             {isServiceLocationLoading ? (
-                <Text style={styles.secondaryText}>Loading services...</Text>
+                <Text style={styles.secondaryText}>{t("Loading services...")}</Text>
             ) : null}
             {serviceLocationError ? (
-                <Text style={styles.errorText}>{serviceLocationError}</Text>
+                <Text style={styles.errorText}>{t(serviceLocationError)}</Text>
             ) : null}
-            {visitError ? <Text style={styles.errorText}>{visitError}</Text> : null}
-            {expiredDraft ? <Text style={styles.errorText}>Your saved date has passed. Please choose a new date and time.</Text> : null}
+            {visitError ? <Text style={styles.errorText}>{t(visitError)}</Text> : null}
+            {expiredDraft ? <Text style={styles.errorText}>{t("Your saved date has passed. Please choose a new date and time.")}</Text> : null}
 
             {isVisitLoading ? (
-                <Text style={styles.secondaryText}>Loading service visit...</Text>
+                <Text style={styles.secondaryText}>{t("Loading service visit...")}</Text>
             ) : isRegistered ? (
-                <Text style={styles.secondaryText}>Visit: {formatDateTime(visitDateTime)}</Text>
+                <Text style={styles.secondaryText}>{t("Visit:")} {t(formatDateTime(visitDateTime))}</Text>
             ) : !visitError ? (
                 <ServiceDateTimePicker
-                    label="Date and time"
+                    label={t("Date and time")}
                     value={visitDateTime}
                     onChange={handleDateChange}
                     minimumDate={new Date()}
@@ -281,14 +283,14 @@ export const ServiceVisit = ({contract, contractId, userId}) => {
 
             {!isVisitLoading && isRegistered ? (
                 <Button_
-                    title="Open Map"
+                    title={t("Open Map")}
                     onPress={handleOpenMap}
                     disabled={!selectedService}
                     style={styles.submitButton}
                 />
             ) : !isVisitLoading ? (
                 <Button_
-                    title={isSubmitting ? 'Sending...' : 'Send to service'}
+                    title={isSubmitting ? t("Sending...") : t("Send to service")}
                     onPress={handleSendServiceVisit}
                     disabled={!!visitError || isSubmitting || isServiceLocationLoading || serviceLocation.length === 0}
                     style={styles.submitButton}

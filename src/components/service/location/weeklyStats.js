@@ -170,21 +170,20 @@ const shouldCountDrivingSegment = ({fromPoint, toPoint, distanceKm, durationHour
         return false;
     }
 
-    const fromSpeedKmh = toKmhFromMetersPerSecond(fromPoint?.speed);
-    const toSpeedKmh = toKmhFromMetersPerSecond(toPoint?.speed);
-    const measuredSpeedKmh = Math.max(fromSpeedKmh, toSpeedKmh);
-    const calculatedSpeedKmh = distanceKm / durationHours;
-    const segmentSpeedKmh = Math.max(measuredSpeedKmh, calculatedSpeedKmh);
+    if (fromPoint?.speed === 0 && toPoint?.speed === 0) {
+        return false;
+    }
 
-    return segmentSpeedKmh >= minSpeedKmh;
+    const calculatedSpeedKmh = distanceKm / durationHours;
+    return calculatedSpeedKmh >= minSpeedKmh && calculatedSpeedKmh <= 160;
 };
 
 const buildSortedPoints = ({previousPoint, locationUpdates}) => {
     const normalizedUpdates = (Array.isArray(locationUpdates) ? locationUpdates : [])
         .map((update) => {
             const timestamp = Number(update?.timestamp);
-            const accuracy = Number(update?.accuracy);
-            const speed = Number(update?.speed);
+            const accuracy = update?.accuracy == null ? NaN : Number(update.accuracy);
+            const speed = update?.speed == null ? NaN : Number(update.speed);
             const isMocked = Boolean(update?.mocked);
 
             if (!Number.isFinite(update?.latitude) || !Number.isFinite(update?.longitude)) {
@@ -196,7 +195,7 @@ const buildSortedPoints = ({previousPoint, locationUpdates}) => {
             }
 
             // Filter out bad GPS points
-            if (accuracy > 50) {
+            if (Number.isFinite(accuracy) && accuracy > 50) {
                 return null;
             }
 
@@ -205,7 +204,7 @@ const buildSortedPoints = ({previousPoint, locationUpdates}) => {
             }
 
             const speedKmh = toKmhFromMetersPerSecond(speed);
-            if (speedKmh > 160) {
+            if (Number.isFinite(speed) && (speed < 0 || speedKmh > 160)) {
                 return null;
             }
 
@@ -282,8 +281,8 @@ const shiftWeeklyStats = ({weeklyStat, shiftCount, finishedWeekDistance, finishe
     let hours = [...weeklyStat.hours];
 
     for (let step = 0; step < shiftSteps; step += 1) {
-        const distanceValue = step === 0 ? finishedWeekDistance : 0;
-        const hoursValue = step === 0 ? finishedWeekHours : 0;
+        const distanceValue = shiftCount <= WEEK_STATS_SIZE && step === shiftSteps - 1 ? finishedWeekDistance : 0;
+        const hoursValue = shiftCount <= WEEK_STATS_SIZE && step === shiftSteps - 1 ? finishedWeekHours : 0;
 
         distance = [createWeeklyDistanceItem(distanceValue, 0), ...distance]
             .slice(0, WEEK_STATS_SIZE)

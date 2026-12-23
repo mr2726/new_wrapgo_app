@@ -1,5 +1,7 @@
+import {getLanguage, t} from '../../i18n/translate';
 import React from 'react';
-import {Alert, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Alert, Platform, Pressable, StyleSheet, View} from 'react-native';
+import {Text} from './LocalizedText';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {colors, typography} from '../../styles/theme';
 import {isFutureVisit, mergeVisitDate, mergeVisitTime} from '../../utils/serviceVisitTime';
@@ -13,7 +15,7 @@ const formatDate = (value) => {
 };
 
 const formatTime = (value) => {
-    return value.toLocaleTimeString('en-US', {
+    return value.toLocaleTimeString(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
@@ -26,7 +28,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
 
     const applySelection = (date) => {
         if (!isFutureVisit(date)) {
-            Alert.alert('Invalid visit time', 'Please select a date and time in the future.');
+            Alert.alert(t("Invalid visit time"), t("Please select a date and time in the future."));
             return;
         }
         onChange?.(date);
@@ -70,18 +72,18 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
 
     return (
         <View style={styles.wrapper}>
-            {label ? <Text style={styles.label}>{label}</Text> : null}
+            {label ? <Text style={styles.label}>{t(label)}</Text> : null}
 
             <View style={styles.card}>
                 <View style={styles.row}>
                     <Pressable style={styles.field} onPress={() => setActivePicker('date')}>
-                        <Text style={styles.fieldLabel}>Date</Text>
-                        <Text style={styles.fieldValue}>{formatDate(safeValue)}</Text>
+                        <Text style={styles.fieldLabel}>{t("Date")}</Text>
+                        <Text style={styles.fieldValue}>{t(formatDate(safeValue))}</Text>
                     </Pressable>
 
                     <Pressable style={styles.field} onPress={() => setActivePicker('time')}>
-                        <Text style={styles.fieldLabel}>Time</Text>
-                        <Text style={styles.fieldValue}>{formatTime(safeValue)}</Text>
+                        <Text style={styles.fieldLabel}>{t("Time")}</Text>
+                        <Text style={styles.fieldValue}>{t(formatTime(safeValue))}</Text>
                     </Pressable>
                 </View>
 
@@ -94,12 +96,13 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                                 display="spinner"
                                 onChange={handleIOSDateChange}
                                 minimumDate={minimumDate}
+                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
                                 textColor={colors.textPrimary}
                                 themeVariant="dark"
                                 style={styles.iosPicker}
                             />
                             <Pressable style={styles.doneButton} onPress={() => setActivePicker(null)}>
-                                <Text style={styles.doneText}>Done</Text>
+                                <Text style={styles.doneText}>{t("Done")}</Text>
                             </Pressable>
                         </View>
                     ) : activePicker === 'time' ? (
@@ -109,12 +112,13 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                                 mode="time"
                                 display="spinner"
                                 onChange={handleIOSTimeChange}
+                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
                                 textColor={colors.textPrimary}
                                 themeVariant="dark"
                                 style={styles.iosPicker}
                             />
                             <Pressable style={styles.doneButton} onPress={() => setActivePicker(null)}>
-                                <Text style={styles.doneText}>Done</Text>
+                                <Text style={styles.doneText}>{t("Done")}</Text>
                             </Pressable>
                         </View>
                     ) : null
@@ -126,6 +130,8 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                             display="spinner"
                             onChange={handleAndroidDateChange}
                             minimumDate={minimumDate}
+                            positiveButton={{label: t("Done")}}
+                            negativeButton={{label: t("Cancel")}}
                             themeVariant="dark"
                             style={styles.androidPicker}
                         />
@@ -135,6 +141,8 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
                             mode="time"
                             display="spinner"
                             onChange={handleAndroidTimeChange}
+                            positiveButton={{label: t("Done")}}
+                            negativeButton={{label: t("Cancel")}}
                             themeVariant="dark"
                             style={styles.androidPicker}
                         />

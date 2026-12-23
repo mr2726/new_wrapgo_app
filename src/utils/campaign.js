@@ -32,12 +32,15 @@ export const contractStart = (driver, contractId, signedContract, vehicle) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+import {t} from '../i18n/translate';
+
 export const contractDuration = (duration) => {
   const match = String(duration || '').trim().toLowerCase().match(/^(\d+)\s*([dwmy])$/);
   if (!match || Number(match[1]) <= 0) return '-';
   const amount = Number(match[1]);
   const labels = {d: 'day', w: 'week', m: 'month', y: 'year'};
-  return `${amount} ${labels[match[2]]}${amount === 1 ? '' : 's'}`;
+  const unit = labels[match[2]];
+  return amount === 1 ? t(`1 ${unit}`, {amount}) : t(`{amount} ${unit}s`, {amount});
 };
 
 export const contractPeriod = (duration, driver, contractId, signedContract, vehicle) => {

@@ -1,4 +1,6 @@
-import {View, Text, Pressable, Animated, Easing} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Pressable, Animated, Easing} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {colors, radius, typography} from '../../styles/theme';
 
@@ -65,7 +67,7 @@ export const SegmentedControl_ = ({options = [], value, onValueChange, style}) =
                         zIndex: 1,
                         borderRadius: radius.full
                     }}>
-                        <Text style={{color: value === option.value ? colors.black : colors.textPrimary, fontSize: typography.sizeSm, fontFamily: typography.familyMedium}}>{option.label}</Text>
+                        <Text style={{color: value === option.value ? colors.black : colors.textPrimary, fontSize: typography.sizeSm, fontFamily: typography.familyMedium}}>{t(option.label)}</Text>
                     </Pressable>
                 ))}
             </View>

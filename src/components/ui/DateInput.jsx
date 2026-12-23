@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Pressable, Modal, Platform} from 'react-native';
+import {getLanguage, t} from '../../i18n/translate';
+import {View, StyleSheet, Pressable, Modal, Platform} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 import {Feather} from '@expo/vector-icons';
@@ -75,6 +77,8 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                 mode: 'date',
                 display: 'default',
                 maximumDate: new Date(),
+                positiveButton: {label: t("Done")},
+                negativeButton: {label: t("Cancel")},
                 onChange: handleDateChange,
             });
             return;
@@ -87,7 +91,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
         <View style={[{width: '100%', marginBottom: spacing.lg}, style]}>
             {label && (
                 <Text style={{marginBottom: 5, color: error ? colors.error : colors.textSecondary, fontSize: typography.sizeLg}}>
-                    {label}
+                    {t(label)}
                 </Text>
             )}
             <Pressable
@@ -121,11 +125,11 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                             fontFamily: typography.familyRegular,
                         }}
                     >
-                        {displayValue || placeholder}
+                        {t(displayValue || placeholder)}
                     </Text>
                 </View>
             </Pressable>
-            {error && <Text style={{color: colors.error, marginTop: 10, textAlign: 'right'}}>{error}</Text>}
+            {error && <Text style={{color: colors.error, marginTop: 10, textAlign: 'right'}}>{t(error)}</Text>}
 
             {Platform.OS !== 'android' && (
                 <Modal
@@ -146,15 +150,16 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                                 display="spinner"
                                 onChange={handleDateChange}
                                 maximumDate={new Date()}
+                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
                                 style={{alignSelf: 'stretch'}}
                                 themeVariant="dark"
                             />
                             <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: spacing.md}}>
                                 <Pressable onPress={() => setIsPickerVisible(false)} style={{paddingVertical: 10, paddingHorizontal: 14}}>
-                                    <Text style={{color: colors.textSecondary, fontSize: typography.sizeMd}}>Cancel</Text>
+                                    <Text style={{color: colors.textSecondary, fontSize: typography.sizeMd}}>{t("Cancel")}</Text>
                                 </Pressable>
                                 <Pressable onPress={handleConfirm} style={{paddingVertical: 10, paddingHorizontal: 14}}>
-                                    <Text style={{color: colors.accent, fontSize: typography.sizeMd, fontFamily: typography.familySemiBold}}>Done</Text>
+                                    <Text style={{color: colors.accent, fontSize: typography.sizeMd, fontFamily: typography.familySemiBold}}>{t("Done")}</Text>
                                 </Pressable>
                             </View>
                         </View>

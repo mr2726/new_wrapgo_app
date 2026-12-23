@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Image} from "react-native";
+import {getLanguage, t} from '../../i18n/translate';
+import {View, StyleSheet, Image} from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import {colors, typography} from "../../styles/theme";
 import {contractPeriod} from "../../utils/campaign";
@@ -14,7 +16,7 @@ const formatDateTimeLabel = (value) => {
         return '-';
     }
 
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
         weekday: 'short',
         month: 'short',
         day: '2-digit',
@@ -37,18 +39,18 @@ export function ActiveContract({data, status, signedAt, wrapedAt, contractId, us
                 <View style={styles.contractMeta}>
                     <Image source={{uri: data.document}} style={styles.image} />
                     <View style={styles.contractTextBlock}>
-                        <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{data.name}</Text>
-                        <Text style={styles.description} numberOfLines={1} ellipsizeMode="tail">{data.city}</Text>
+                        <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{t(data.name)}</Text>
+                        <Text style={styles.description} numberOfLines={1} ellipsizeMode="tail">{t(data.city)}</Text>
                     </View>
                 </View>
                 <View style={styles.status}>
-                    <Text style={styles.statusText}>{status}</Text>
+                    <Text style={styles.statusText}>{t(status)}</Text>
                 </View>
             </View>
             <View>
-                <Text style={styles.description}>Contract starts: {start ? formatDateTimeLabel(start) : 'Waiting for wrap'}</Text>
-                <Text style={styles.description}>Contract ends: {end ? formatDateTimeLabel(end) : '-'}</Text>
-                {!!signedAt && <Text style={styles.description}>Signed at: {formatDateTimeLabel(signedAt)}</Text>}
+                <Text style={styles.description}>{t("Contract starts: ")}{t(start ? formatDateTimeLabel(start) : t("Waiting for wrap"))}</Text>
+                <Text style={styles.description}>{t("Contract ends: ")}{t(end ? formatDateTimeLabel(end) : '-')}</Text>
+                {!!signedAt && <Text style={styles.description}>{t("Signed at: ")}{t(formatDateTimeLabel(signedAt))}</Text>}
             </View>
         </View>
     );

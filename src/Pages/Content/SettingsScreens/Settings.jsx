@@ -1,4 +1,6 @@
-import {View, Linking, StyleSheet, ScrollView, Alert, Modal, ActivityIndicator, Text} from "react-native";
+import {t} from '../../../i18n/translate';
+import {View, Linking, StyleSheet, ScrollView, Alert, Modal, ActivityIndicator} from "react-native";
+import {Text} from '../../../components/ui/LocalizedText';
 import React from 'react';
 
 // COMPONENTS
@@ -7,9 +9,11 @@ import { TopControl } from "../../../components/ui/topControl";
 // ----------------------------------------------------------------
 // SERVICES
 import {logout} from "../../../components/service/service";
+import {useLanguage} from '../../../i18n';
 // ----------------------------------------------------------------
 
 export default function Settings ({setPage, setSettingsPage, onLogout, onAccountDeleted}) {
+    const {language, changeLanguage} = useLanguage();
     const [isDeleting, setIsDeleting] = React.useState(false);
     const isDeletingRef = React.useRef(false);
 
@@ -22,7 +26,7 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
             Linking.openURL("https://wrapgo-delete-account.vercel.app/")
         } catch (error) {
             setIsDeleting(false);
-            Alert.alert('Delete account failed', error?.message || 'Could not delete account.');
+            Alert.alert(t("Delete account failed"), error?.message || t("Could not delete account."));
         } finally {
             isDeletingRef.current = false;
         }
@@ -32,11 +36,11 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
         if (isDeletingRef.current) return;
 
         Alert.alert(
-            'Delete account permanently?',
-            'This cannot be undone. Your account, profile, personal information, selfie, vehicle photos and documents, signed contracts and location history will be permanently deleted. The vehicle assigned to you will be released back to your fleet. You will not be able to sign in again.',
+            t("Delete account permanently?"),
+            t("This cannot be undone. Your account, profile, personal information, selfie, vehicle photos and documents, signed contracts and location history will be permanently deleted. The vehicle assigned to you will be released back to your fleet. You will not be able to sign in again."),
             [
-                {text: 'Cancel', style: 'cancel'},
-                {text: 'Delete permanently', style: 'destructive', onPress: () => Linking.openURL("https://wrapgo-delete-account.vercel.app/")},
+                {text: t("Cancel"), style: 'cancel'},
+                {text: t("Delete permanently"), style: 'destructive', onPress: () => Linking.openURL("https://wrapgo-delete-account.vercel.app/")},
             ]
         );
     }, [runDeletion]);
@@ -45,25 +49,47 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
         const {error} = await logout();
 
         if (error) {
-            Alert.alert('Logout warning', error.message || 'Session cleanup completed with warning.');
+            Alert.alert(t("Logout warning"), error.message || t("Session cleanup completed with warning."));
         }
 
         onLogout?.();
     }, [onLogout]);
 
+    const handleLanguage = () => {
+        const select = async (next) => {
+            if (next === language) return;
+            try {
+                await changeLanguage(next);
+            } catch (error) {
+                Alert.alert(t("Language could not be saved"), t("Please try again."));
+            }
+        };
+        Alert.alert(t("Language"), t("Choose your language"), [
+            {text: t("languageHyName"), onPress: () => select('hy')},
+            {text: t("languageEnName"), onPress: () => select('en')},
+            {text: t("Cancel"), style: 'cancel'},
+        ]);
+    };
+
     const settingsContent = [
         {
-            title: "Personal information",
+            title: t("Language"),
+            subtitle: language === 'hy' ? t("languageHyName") : t("languageEnName"),
+            icon: 'globe',
+            onPress: handleLanguage,
+        },
+        {
+            title: t("Personal information"),
             icon : "user",
             onPress: () => setSettingsPage("personalInfo"),
         },
         {
-            title: "Vehicle information",
+            title: t("Vehicle information"),
             icon : "car",
             onPress: () => setSettingsPage("vehicleInfo"),
         },
         {
-            title: "Fleet Code",
+            title: t("Fleet Code"),
             icon : "hash",
             onPress: () => setSettingsPage("fleetCode"),
         },
@@ -78,22 +104,22 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
         //     onPress: () => alert("Add Carrier"),
         // },
         {
-            title: "Terms of Service",
+            title: t("Terms of Service"),
             icon : "file-text",
             onPress: () => Linking.openURL("https://new-wrap-go-jyeh.vercel.app/app?view=terms"),
         },
         {
-            title: "Privacy Policy",
+            title: t("Privacy Policy"),
             icon : "shield",
             onPress: () => Linking.openURL("https://new-wrap-go-jyeh.vercel.app/app?view=privacy"),
         },
         {
-            title: "Delete Account",
+            title: t("Delete Account"),
             icon : "user-x",
             onPress: handleDeleteAccount,
         },
         {
-            title: "Logout",
+            title: t("Logout"),
             icon : "log-out",
             onPress: handleLogout,
         },
@@ -104,15 +130,15 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
             <Modal visible={isDeleting} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
                 <View style={styles.overlay}>
                     <ActivityIndicator size="large" color="white" />
-                    <Text style={styles.text}>Deleting your account…</Text>
+                    <Text style={styles.text}>{t("Deleting your account…")}</Text>
                 </View>
             </Modal>
             <View style={{marginBottom: 50}}>
-                <TopControl title="Settings" setLocalPage={setPage} switchTo="profile"/>
+                <TopControl title={t("Settings")} setLocalPage={setPage} switchTo="profile"/>
             </View>
             {
                 settingsContent.map ((item, index) => (
-                    <SettingsButton key={index} title={item.title} onPress={item.onPress} icon={item.icon} style={{marginTop: 10}} />
+                    <SettingsButton key={index} title={t(item.title)} subtitle={item.subtitle} onPress={item.onPress} icon={item.icon} style={{marginTop: 10}} />
                 ))
             }
         </ScrollView>

@@ -1,4 +1,6 @@
-import {View, Text, ScrollView} from "react-native";
+import {t} from '../../../i18n/translate';
+import {View, ScrollView} from "react-native";
+import {Text} from '../../../components/ui/LocalizedText';
 import React from "react";
 import {colors} from "../../../styles/theme";
 // COMPONENTS
@@ -21,7 +23,7 @@ export default function VehicleInformation ({setPage, setSettingsPage}) {
                 if (isMounted) setVehicleData(data);
             } catch (error) {
                 console.error("Error fetching vehicle data:", error);
-                if (isMounted) setErrorMessage(error?.message || 'Could not load vehicle information.');
+                if (isMounted) setErrorMessage(error?.message || t("Could not load vehicle information."));
             } finally {
                 if (isMounted) setLoading(false);
             }
@@ -34,20 +36,20 @@ export default function VehicleInformation ({setPage, setSettingsPage}) {
     return (
         <ScrollView contentContainerStyle={{paddingBottom: 16}} showsVerticalScrollIndicator={false}>
             <View style={{marginBottom: 50}}>
-                <TopControl title="Vehicle Information" setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
+                <TopControl title={t("Vehicle Information")} setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
             </View>
             <View>
-                {loading ? <Text style={{color: colors.textSecondary}}>Loading vehicle information...</Text> : null}
-                {errorMessage ? <Text style={{color: colors.textSecondary}}>{errorMessage}</Text> : null}
+                {loading ? <Text style={{color: colors.textSecondary}}>{t("Loading vehicle information...")}</Text> : null}
+                {errorMessage ? <Text style={{color: colors.textSecondary}}>{t(errorMessage)}</Text> : null}
                 {!loading && !errorMessage && !vehicleData ? (
-                    <Text style={{color: colors.textSecondary}}>No vehicle is linked to your account.</Text>
+                    <Text style={{color: colors.textSecondary}}>{t("No vehicle is linked to your account.")}</Text>
                 ) : null}
                 {vehicleData && (
                     <>
-                        <NonEditableInfo label="Vehicle Make" value={vehicleData.mark} />
-                        <NonEditableInfo label="Vehicle Model" value={vehicleData.model} />
-                        <NonEditableInfo label="Year" value={vehicleData.year} />
-                        <NonEditableInfo label="License Plate" value={vehicleData.plate} />
+                        <NonEditableInfo label={t("Vehicle Make")} value={vehicleData.mark} />
+                        <NonEditableInfo label={t("Vehicle Model")} value={vehicleData.model} />
+                        <NonEditableInfo label={t("Year")} value={vehicleData.year} />
+                        <NonEditableInfo label={t("License Plate")} value={vehicleData.plate} />
                     </>
                 )}
             </View>

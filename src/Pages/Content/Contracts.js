@@ -1,4 +1,6 @@
-import {AppState, View, Text, StyleSheet, ScrollView, Pressable} from "react-native";
+import {t} from '../../i18n/translate';
+import {AppState, View, StyleSheet, ScrollView, Pressable} from "react-native";
+import {Text} from '../../components/ui/LocalizedText';
 import React, {useCallback, useEffect, useMemo, useState} from "react";
 import {colors} from "../../styles/theme";
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -47,7 +49,7 @@ export default function Contracts({setLocalPage}) {
             setSignedContracts(Array.isArray(rows) ? rows : []);
         } catch (error) {
             console.error("Error fetching signed contracts:", error);
-            setErrorMessage(error?.message || 'Could not load contracts');
+            setErrorMessage(error?.message || t("Could not load contracts"));
         } finally {
             if (!options.silent) setLoading(false);
         }
@@ -130,34 +132,34 @@ export default function Contracts({setLocalPage}) {
     return (
         <ScrollView contentContainerStyle={{paddingBottom: 16}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{marginBottom: 70}}>
-                <TopControl setLocalPage={setLocalPage} title="Contracts" switchTo="home"/>
+                <TopControl setLocalPage={setLocalPage} title={t("Contracts")} switchTo="home"/>
             </View>
             <SegmentedControl_
                 options={[
-                    {label: 'Active', value: 'active'},
-                    {label: 'Upcoming', value: 'upcoming'},
-                    {label: 'Service visit', value: 'service_visit'},
+                    {label: t("Active"), value: 'active'},
+                    {label: t("Upcoming"), value: 'upcoming'},
+                    {label: t("Service visit"), value: 'service_visit'},
                 ]}
                 value={selectedTab}
                 onValueChange={handleSegmentChange}
             />
             <View style={{marginTop: 20}}>
                 {!!errorMessage && (
-                    <Text style={{fontSize: 14, color: colors.textSecondary, marginBottom: 10}}>{errorMessage}</Text>
+                    <Text style={{fontSize: 14, color: colors.textSecondary, marginBottom: 10}}>{t(errorMessage)}</Text>
                 )}
 
                 {selectedTab === "upcoming" && (
                     <View>
                         <View style={styles.upcomingGuide}>
-                            <Text style={styles.upcomingGuideTitle}>How to work</Text>
+                            <Text style={styles.upcomingGuideTitle}>{t("How to work")}</Text>
                             <Text style={styles.upcomingGuideText}>
-                                1. Register your service visit in the Service visit tab.
+                                {t("1. Register your service visit in the Service visit tab.")}
                             </Text>
                             <Text style={styles.upcomingGuideText}>
-                                2. After the service wrap your vehicle take the photo of both sides.
+                                {t("2. After the service wrap your vehicle take the photo of both sides.")}
                             </Text>
                             <Pressable onPress={() => loadDriverContracts({silent: true})} accessibilityRole="button">
-                                <Text style={styles.upcomingGuideText}>Refresh status</Text>
+                                <Text style={styles.upcomingGuideText}>{t("Refresh status")}</Text>
                             </Pressable>
                         </View>
                         {(!loading && selectedSignedContract && campaignData && String(campaignData.id) === String(selectedSignedContract.contract_id))  ? (
@@ -172,7 +174,7 @@ export default function Contracts({setLocalPage}) {
                             />
                         ) : (
                             <Text style={{fontSize: 14, color: colors.textSecondary}}>
-                                {loading ? 'Loading upcoming contract...' : 'No upcoming contract found'}
+                                {t(loading ? t("Loading upcoming contract...") : t("No upcoming contract found"))}
                             </Text>
                         )}
                     </View>
@@ -191,7 +193,7 @@ export default function Contracts({setLocalPage}) {
                             />
                         ) : (
                             <Text style={{fontSize: 14, color: colors.textSecondary}}>
-                                {loading ? 'Loading active contract...' : 'No active contract found'}
+                                {t(loading ? t("Loading active contract...") : t("No active contract found"))}
                             </Text>
                         )}
                     </View>

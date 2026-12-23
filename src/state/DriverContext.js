@@ -1,3 +1,4 @@
+import {t} from '../i18n/translate';
 import React from 'react';
 import {AppState} from 'react-native';
 import {supabase} from '../components/service/supabase';
@@ -64,7 +65,7 @@ export function DriverProvider({userId, children}) {
         userId,
         driver: current.userId === userId ? current.driver : null,
         loading: false,
-        loadError: err?.message || 'Failed to load driver data',
+        loadError: err?.message || t("Failed to load driver data"),
       }));
       return undefined;
     }

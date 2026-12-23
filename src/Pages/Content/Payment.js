@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, ScrollView} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, ScrollView} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import {colors, typography} from '../../styles/theme';
 
 import {TopControl} from '../../components/ui/topControl';
@@ -9,7 +11,7 @@ export default function Payment({setLocalPage}) {
     return (
         <View style={styles.container}>
             <View style={{marginBottom: 70}}>
-                <TopControl setLocalPage={setLocalPage} title="Payments" switchTo="home"/>
+                <TopControl setLocalPage={setLocalPage} title={t("Payments")} switchTo="home"/>
             </View>
             <View style={styles.mainContent}>
                 <View style={styles.mainBoll}>
@@ -17,8 +19,8 @@ export default function Payment({setLocalPage}) {
                         <InfoIcon />
                     </View>
                 </View>
-                <Text style={styles.title}>Contact your fleet owner</Text>
-                <Text style={styles.text}>Your payments are managed by your fleet owner. Contact your fleet owner to receive your earnings.</Text>
+                <Text style={styles.title}>{t("Contact your fleet owner")}</Text>
+                <Text style={styles.text}>{t("Your payments are managed by your fleet owner. Contact your fleet owner to receive your earnings.")}</Text>
             </View>
         </View>
     );

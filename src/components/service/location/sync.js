@@ -1,37 +1,24 @@
+import {t} from '../../../i18n/translate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
 import * as Network from 'expo-network';
 
 import {
+    LOCATION_DRIVER_STORAGE_KEY,
     LOCATION_QUEUE_STORAGE_KEY,
-    LOCATION_TASK_NAME,
     MAX_QUEUED_LOCATION_UPDATES,
 } from './constants';
-import {uploadDriverLocationUpdates} from '../service';
+import {uploadDriverLocationUpdatesV3} from '../service';
 import {supabase} from '../supabase';
 
-let isFlushingQueue = false;
 let queueLock = Promise.resolve();
 let lastFlushAt = 0;
 const FLUSH_INTERVAL_MS = 60000;
 const FLUSH_QUEUE_SIZE = 40;
 
-const isMissingAuthSessionError = (error) =>
-    error?.name === 'AuthSessionMissingError' ||
-    /auth session missing|refresh token/i.test(error?.message || '');
-
-const stopOrphanedLocationTracking = async () => {
-    try {
-        const trackingStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
-
-        if (trackingStarted) {
-            await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
-        }
-    } catch (stopError) {
-        console.warn('Failed to stop orphaned background location task:', stopError);
-    }
-
-    await AsyncStorage.removeItem(LOCATION_QUEUE_STORAGE_KEY);
+const withQueueLock = (operation) => {
+    const result = queueLock.then(operation);
+    queueLock = result.catch(() => {});
+    return result;
 };
 
 const readQueuedLocationUpdates = async () => {
@@ -45,8 +32,7 @@ const readQueuedLocationUpdates = async () => {
         const parsedValue = JSON.parse(rawValue);
         return Array.isArray(parsedValue) ? parsedValue : [];
     } catch (error) {
-        console.warn('Failed to parse queued location updates:', error);
-        return [];
+        throw new Error(`Cannot read queued location updates: ${error.message}`);
     }
 };
 
@@ -60,10 +46,12 @@ const writeQueuedLocationUpdates = async (updates) => {
 const normalizeLocationUpdate = (location) => {
     const coords = location?.coords || {};
 
-    if (typeof coords.latitude !== 'number' || typeof coords.longitude !== 'number') {
+    if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude) ||
+        Math.abs(coords.latitude) > 90 || Math.abs(coords.longitude) > 180) {
         return null;
     }
 
+    const timestamp = Number(location?.timestamp);
     return {
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -71,76 +59,89 @@ const normalizeLocationUpdate = (location) => {
         accuracy: coords.accuracy ?? null,
         heading: coords.heading ?? null,
         speed: coords.speed ?? null,
-        timestamp: location?.timestamp || Date.now(),
+        timestamp: Number.isFinite(timestamp) && timestamp > 0 ? timestamp : Date.now(),
         mocked: location?.mocked ?? false,
         source: 'expo-location-task',
     };
 };
 
 const getDriverId = async () => {
-    const {data} = await supabase.auth.getSession();
-    return data.session?.user?.id || null;
+    const {data, error} = await supabase.auth.getSession();
+    if (error) throw error;
+    const sessionUser = data?.session?.user;
+    if (sessionUser?.is_anonymous) return null;
+    return sessionUser?.id || null;
 };
+
+export const setLocationTrackingDriver = async (driverId) => {
+    if (driverId) {
+        await AsyncStorage.setItem(LOCATION_DRIVER_STORAGE_KEY, driverId);
+    } else {
+        await AsyncStorage.removeItem(LOCATION_DRIVER_STORAGE_KEY);
+    }
+};
+
+export const clearLocationQueue = () => withQueueLock(async () => {
+    await AsyncStorage.removeItem(LOCATION_QUEUE_STORAGE_KEY);
+    await setLocationTrackingDriver(null);
+});
 
 export const enqueueLocationUpdates = async (updates) => {
     if (!Array.isArray(updates) || updates.length === 0) {
         return;
     }
 
-    const driverId = await getDriverId();
+    const driverId = await getDriverId().catch(async (error) => {
+        const storedDriverId = await AsyncStorage.getItem(LOCATION_DRIVER_STORAGE_KEY);
+        if (!storedDriverId) throw error;
+        return storedDriverId;
+    }) || await AsyncStorage.getItem(LOCATION_DRIVER_STORAGE_KEY);
     if (!driverId) {
+        console.warn('Location update ignored: no authenticated tracking owner is available.');
         return;
     }
 
-    const queuedUpdates = await readQueuedLocationUpdates();
-    const stampedUpdates = updates.map((u) => ({...u, driver_id: driverId}));
-    const nextQueue = [...queuedUpdates, ...stampedUpdates].slice(-MAX_QUEUED_LOCATION_UPDATES);
+    return withQueueLock(async () => {
+        const queuedUpdates = await readQueuedLocationUpdates();
+        const stampedUpdates = updates.map((update) => ({...update, driver_id: driverId}));
+        const nextQueue = [...queuedUpdates, ...stampedUpdates].slice(-MAX_QUEUED_LOCATION_UPDATES);
 
-    await writeQueuedLocationUpdates(nextQueue);
-};
-
-export const flushLocationQueue = async () => {
-    return new Promise((resolve) => {
-        queueLock = queueLock.then(async () => {
-            if (isFlushingQueue) {
-                return false;
-            }
-
-            isFlushingQueue = true;
-
-            try {
-                const networkState = await Network.getNetworkStateAsync();
-
-                if (!networkState.isConnected || networkState.isInternetReachable === false) {
-                    resolve(false);
-                    return false;
-                }
-
-                const queuedUpdates = await readQueuedLocationUpdates();
-
-                if (queuedUpdates.length === 0) {
-                    resolve(true);
-                    return true;
-                }
-
-                const pendingUpdates = [...queuedUpdates];
-                const chunkSize = 25;
-
-                while (pendingUpdates.length > 0) {
-                    const chunk = pendingUpdates.slice(0, chunkSize);
-                    await uploadDriverLocationUpdates(chunk);
-                    pendingUpdates.splice(0, chunk.length);
-                    await writeQueuedLocationUpdates(pendingUpdates);
-                }
-
-                resolve(true);
-                return true;
-            } finally {
-                isFlushingQueue = false;
-            }
-        });
+        await writeQueuedLocationUpdates(nextQueue);
     });
 };
+
+export const flushLocationQueue = () => withQueueLock(async () => {
+    const queuedUpdates = await readQueuedLocationUpdates();
+    if (queuedUpdates.length === 0) return true;
+
+    const networkState = await Network.getNetworkStateAsync();
+    if (!networkState.isConnected || networkState.isInternetReachable === false) return false;
+
+    const driverId = await getDriverId();
+    if (!driverId) {
+        throw new Error(t("Cannot sync location updates without an authenticated driver session."));
+    }
+
+    const ownUpdates = queuedUpdates.filter((update) => !update.driver_id || update.driver_id === driverId);
+    if (ownUpdates.length === 0) {
+        throw new Error(t("Queued location updates belong to a different driver."));
+    }
+
+    let remaining = queuedUpdates;
+    const chunkSize = 25;
+    for (let index = 0; index < ownUpdates.length; index += chunkSize) {
+        const chunk = ownUpdates.slice(index, index + chunkSize);
+        await uploadDriverLocationUpdatesV3(chunk);
+        const uploaded = new Set(chunk);
+        remaining = remaining.filter((update) => !uploaded.has(update));
+        await writeQueuedLocationUpdates(remaining);
+    }
+
+    if (remaining.length > 0) {
+        throw new Error(t("Queued location updates belong to a different driver."));
+    }
+    return true;
+});
 
 export const persistLocationBatch = async (locations) => {
     const normalizedUpdates = (Array.isArray(locations) ? locations : [])
@@ -161,12 +162,6 @@ export const persistLocationBatch = async (locations) => {
         lastFlushAt = Date.now();
         await flushLocationQueue();
     } catch (error) {
-        if (isMissingAuthSessionError(error)) {
-            console.warn('No authenticated driver session; stopping background location tracking.');
-            await stopOrphanedLocationTracking();
-            return;
-        }
-
         console.warn('Location queue flush failed, updates remain queued:', error);
     }
 };

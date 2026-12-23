@@ -1,3 +1,4 @@
+import {getLanguage, t} from '../../i18n/translate';
 /**
  * Unified DateInput component - hides platform-specific picker logic.
  * Uses PlatformConfig to determine best picker strategy per platform.
@@ -154,6 +155,8 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                 value: initialDate,
                 mode: 'date',
                 display: 'calendar',
+                positiveButton: {label: t("Confirm")},
+                negativeButton: {label: t("Cancel")},
                 onChange: handleDateChange,
             });
         } else {
@@ -167,7 +170,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
     };
 
     const hasError = Boolean(error);
-    const errorText = typeof error === 'string' ? error : 'Invalid date';
+    const errorText = typeof error === 'string' ? error : t("Invalid date");
 
     return (
         <View style={[styles.container, style]}>
@@ -176,7 +179,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                     variant="labelRegular"
                     color={hasError ? 'error' : 'textSecondary'}
                     style={styles.label}>
-                    {label}
+                    {t(label)}
                 </Text>
             )}
 
@@ -200,7 +203,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                         variant="bodyRegular"
                         color={displayValue ? 'textPrimary' : 'textMuted'}
                         {...fontScalingConfig}>
-                        {displayValue || placeholder || 'Select date'}
+                        {t(displayValue || placeholder || t("Select date"))}
                     </Text>
                 </Pressable>
             </View>
@@ -211,7 +214,7 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                     color="error"
                     style={styles.errorText}
                     {...fontScalingConfig}>
-                    {errorText}
+                    {t(errorText)}
                 </Text>
             )}
 
@@ -225,13 +228,14 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                     <View style={styles.pickerModal}>
                         <View style={styles.pickerWrapper}>
                             <View style={styles.pickerHeader}>
-                                <Text variant="h3">Select Date</Text>
+                                <Text variant="h3">{t("Select Date")}</Text>
                             </View>
 
                             <DateTimePicker
                                 value={selectedDate}
                                 mode="date"
                                 display="spinner"
+                                locale={getLanguage() === 'hy' ? 'hy-AM' : 'en-US'}
                                 onChange={handleDateChange}
                                 style={{backgroundColor: colors.surface}}
                             />
@@ -241,14 +245,14 @@ export function DateInput({label, value, onChange, error, style, placeholder, di
                                     onPress={() => setIsPickerVisible(false)}
                                     style={styles.buttonPress}>
                                     <Text variant="labelRegular" color="accent">
-                                        Cancel
+                                        {t("Cancel")}
                                     </Text>
                                 </Pressable>
                                 <Pressable
                                     onPress={handleConfirm}
                                     style={styles.buttonPress}>
                                     <Text variant="labelRegular" color="accent">
-                                        Confirm
+                                        {t("Confirm")}
                                     </Text>
                                 </Pressable>
                             </View>

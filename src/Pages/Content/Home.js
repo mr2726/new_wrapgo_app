@@ -1,4 +1,6 @@
-import {View, ScrollView, Text, Image, StyleSheet} from 'react-native';
+import {getLanguage, t} from '../../i18n/translate';
+import {View, ScrollView, Image, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from '../../components/service/supabase';
@@ -51,7 +53,7 @@ const formatDateLabel = (dateValue) => {
         return '-';
     }
 
-    return new Intl.DateTimeFormat('en-GB', {
+    return new Intl.DateTimeFormat(getLanguage() === 'hy' ? 'hy-AM' : 'en-GB', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -65,7 +67,7 @@ const buildContractTaskProgress = (campaign, driver, signedContract, vehicle) =>
     if (!startDate) {
         return {
             value: 0,
-            description: 'Starts when your vehicle is wrapped; start date not recorded yet',
+            description: t("Starts when your vehicle is wrapped; start date not recorded yet"),
             rightText: '0%',
         };
     }
@@ -73,7 +75,7 @@ const buildContractTaskProgress = (campaign, driver, signedContract, vehicle) =>
     if (!endDate || Number.isNaN(endDate.getTime())) {
         return {
             value: 0,
-            description: 'Campaign duration is not available',
+            description: t("Campaign duration is not available"),
             rightText: '0%',
         };
     }
@@ -89,7 +91,7 @@ const buildContractTaskProgress = (campaign, driver, signedContract, vehicle) =>
     return {
         value: progressPercent,
         description: `${formatDateLabel(startDate)} - ${formatDateLabel(endDate)}`,
-        rightText: nowTime >= endTime ? 'Completed' : `${daysLeft}d left`,
+        rightText: nowTime >= endTime ? t("Completed") : t("{days}d left", {days: daysLeft}),
     };
 };
 
@@ -160,7 +162,7 @@ export default function Home({setLocalPage, onSessionExpired}) {
         if (!campaign) {
             return {
                 value: 0,
-                description: 'Campaign is not assigned',
+                description: t("Campaign is not assigned"),
                 rightText: '0%',
             };
         }
@@ -168,7 +170,7 @@ export default function Home({setLocalPage, onSessionExpired}) {
         const matchingContract = signedContract?.contract_id == null || String(signedContract.contract_id) === String(campaign.id)
             ? signedContract : null;
         return buildContractTaskProgress(campaign, userData, matchingContract, vehicle);
-    }, [campaign, userData?.active_contract_id, signedContract, vehicle?.wraped, vehicle?.wraped_at]);
+    }, [campaign, userData?.active_contract_id, signedContract, vehicle?.wraped, vehicle?.wraped_at, getLanguage()]);
 
     const normalizedSignedContractStatus = React.useMemo(
         () => String(signedContract?.status || '').trim().toLowerCase(),
@@ -279,11 +281,11 @@ export default function Home({setLocalPage, onSessionExpired}) {
         const hasDriverSession = typeof refreshDriver === 'function';
         return (
             <View style={styles.errorScreen}>
-                <Text style={styles.errorText}>{driverLoadError || (hasDriverSession
-                    ? 'Your driver profile is not available yet. Please retry.'
-                    : 'Please sign in again to load your driver profile.')}</Text>
+                <Text style={styles.errorText}>{t(driverLoadError || (hasDriverSession
+                    ? t("Your driver profile is not available yet. Please retry.")
+                    : t("Please sign in again to load your driver profile.")))}</Text>
                 <Button_
-                    title={hasDriverSession ? 'Retry' : 'Sign In'}
+                    title={hasDriverSession ? t("Retry") : t("Sign In")}
                     onPress={hasDriverSession ? refreshDriver : onSessionExpired}
                 />
             </View>
@@ -293,7 +295,7 @@ export default function Home({setLocalPage, onSessionExpired}) {
     if (!userData && driverLoading) {
         return <Loading />;
     }
-    const text = 'Your Profile in Review, Please wait\nfor the verification process to complete.';
+    const text = t("Your Profile in Review, Please wait\nfor the verification process to complete.");
     return (
         <ScrollView contentContainerStyle={{paddingBottom: 16}} showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
@@ -305,15 +307,15 @@ export default function Home({setLocalPage, onSessionExpired}) {
                             <Feather name="user" size={20} color={colors.textSecondary} />
                         </View>
                     )}
-                    <Text style={[styles.text, { marginLeft: 8 }]}>Welcome, {userData?.name || 'Driver'}</Text>
+                    <Text style={[styles.text, { marginLeft: 8 }]}>{t("Welcome,")} {t(userData?.name || t("Driver"))}</Text>
                 </View>
             </View>
             <Week />
             {driverLoadError && (
                 <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
-                    <Text style={styles.infoText}>{driverLoadError}</Text>
+                    <Text style={styles.infoText}>{t(driverLoadError)}</Text>
                     {!verificationPending && typeof refreshDriver === 'function' && (
-                        <Button_ title="Retry" onPress={refreshDriver} />
+                        <Button_ title={t("Retry")} onPress={refreshDriver} />
                     )}
                 </View>
             )}
@@ -321,8 +323,8 @@ export default function Home({setLocalPage, onSessionExpired}) {
                 verificationPending && (
                     <StatusBar_ 
                         style={{ marginTop: 25 }}
-                        title="Verification Needed"
-                        description={text}
+                        title={t("Verification Needed")}
+                        description={t(text)}
                         icon="alert-triangle"
                         color="#DC362E"
                         onPress={() => alert(text)}
@@ -332,8 +334,8 @@ export default function Home({setLocalPage, onSessionExpired}) {
             {verificationRejected && (
                 <StatusBar_
                     style={{marginTop: 25, height: 70}}
-                    title="Verification Rejected"
-                    description="Your verification was rejected. Tap to retake your document photos."
+                    title={t("Verification Rejected")}
+                    description={t("Your verification was rejected. Tap to retake your document photos.")}
                     icon="alert-triangle"
                     actionIcon="chevron-right"
                     color="#DC362E"
@@ -346,21 +348,21 @@ export default function Home({setLocalPage, onSessionExpired}) {
                     {/* <Map coordinate={mapCoordinate} /> */}
 
                     <View>
-                        <Text style={styles.sectionTitle}>Contract Forecast</Text>
+                        <Text style={styles.sectionTitle}>{t("Contract Forecast")}</Text>
                         <StatsInfo 
-                            title="Contract Task"
+                            title={t("Contract Task")}
                             value={contractTaskProgress.value}
-                            description={contractTaskProgress.description}
+                            description={t(contractTaskProgress.description)}
                             rightText={contractTaskProgress.rightText}
                         />
                     </View>
                     {resolvedTasks.length > 0 && (
                         <View>
-                            <Text style={styles.sectionTitle}>Bonus Tasks</Text>
+                            <Text style={styles.sectionTitle}>{t("Bonus Tasks")}</Text>
                             {resolvedTasks.map((task) => (
                                 <StatsInfo 
                                     key={task.id}
-                                    title={task.task_name}
+                                    title={t(task.task_name)}
                                     value={task.progressPercent}
                                     description={`${task.leftLabel}`}
                                     rightText={task.rightText}
@@ -373,23 +375,23 @@ export default function Home({setLocalPage, onSessionExpired}) {
 
             {verificationPending && (
                 <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
-                    <Text style={styles.infoText}>Your Profile under Verification. It can take up to 48 hours.</Text>
+                    <Text style={styles.infoText}>{t("Your Profile under Verification. It can take up to 48 hours.")}</Text>
                     {typeof refreshDriver === 'function' && (
-                        <Button_ title="Refresh status" onPress={refreshDriver} loading={driverLoading} />
+                        <Button_ title={t("Refresh status")} onPress={refreshDriver} loading={driverLoading} />
                     )}
                 </View>
             )}
 
             {!verificationBlocked && hasAnySignedContract && !hasActiveSignedContract && !isDriverWrapped(vehicle) && (
                 <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
-                    <Text style={styles.infoText}>Your contract is waiting for the wrap. Book a service visit to continue.</Text>
-                    <Button_ title="Open Contracts" onPress={() => setLocalPage('contracts')} />
+                    <Text style={styles.infoText}>{t("Your contract is waiting for the wrap. Book a service visit to continue.")}</Text>
+                    <Button_ title={t("Open Contracts")} onPress={() => setLocalPage('contracts')} />
                 </View>
             )}
 
             {!verificationRejected && !hasAnySignedContract && (
                 <View style={{display: 'flex', alignItems: 'center', marginTop: 20}}>
-                    <Text style={styles.infoText}>You don't have a contract yet. Please contact your fleet manager.</Text>
+                    <Text style={styles.infoText}>{t("You don't have a contract yet. Please contact your fleet manager.")}</Text>
                 </View>
             )}
 

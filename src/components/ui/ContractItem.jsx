@@ -1,5 +1,7 @@
+import {getLanguage, t} from '../../i18n/translate';
 import React from "react";
-import {View, Text, Image, StyleSheet, Pressable, Alert} from "react-native";
+import {View, Image, StyleSheet, Pressable, Alert} from "react-native";
+import {Text} from './LocalizedText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import {colors, typography} from "../../styles/theme";
@@ -43,7 +45,7 @@ const formatDateTimeLabel = (value) => {
         return '-';
     }
 
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(getLanguage() === 'hy' ? 'hy-AM' : 'en-US', {
         weekday: 'short',
         month: 'short',
         day: '2-digit',
@@ -70,7 +72,7 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
             const service = services.find((s) => String(s.id) === String(visitServiceId)) || services[0];
             await openServiceNavigation(service);
         } catch (error) {
-            Alert.alert('Map unavailable', error?.message || 'Could not open the map.');
+            Alert.alert(t("Map unavailable"), error?.message || t("Could not open the map."));
         }
     };
 
@@ -85,8 +87,8 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
         const getUserId = async () => {
             const {data: {user}, error} = await supabase.auth.getUser();
             if (error || !user) {
-                console.warn('[ContractItem] failed to authenticate for photos:', error?.message || 'User not found');
-                setPhotoStateError('Please sign in again to upload photos.');
+                console.warn('[ContractItem] failed to authenticate for photos:', error?.message || t("User not found"));
+                setPhotoStateError(t("Please sign in again to upload photos."));
                 setIsPhotoStateLoading(false);
                 return;
             }
@@ -105,7 +107,7 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
         setIsPhotoStateLoading(true);
         if (!photoKey) {
             if (userId) {
-                setPhotoStateError('Contract ID is missing. Please reopen this page and try again.');
+                setPhotoStateError(t("Contract ID is missing. Please reopen this page and try again."));
                 setIsPhotoStateLoading(false);
             }
             return () => { isMounted = false; };
@@ -124,7 +126,7 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
             setRightSidePhoto(right);
         }).catch((error) => {
             console.warn('[ContractItem] failed to load photo progress:', error);
-            if (isMounted) setPhotoStateError('Could not load photo progress. Please reopen this page and try again.');
+            if (isMounted) setPhotoStateError(t("Could not load photo progress. Please reopen this page and try again."));
         }).finally(() => {
             if (isMounted) setIsPhotoStateLoading(false);
         });
@@ -165,7 +167,7 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
 
     const openCameraAndUpload = async (side) => {
         if (!userId) {
-            Alert.alert('User not authenticated', 'Please sign in to upload wrap photos.');
+            Alert.alert(t("User not authenticated"), t("Please sign in to upload wrap photos."));
             return;
         }
 
@@ -214,18 +216,18 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
                 await AsyncStorage.setItem(photoKey, JSON.stringify({left: nextLeftUrl, right: nextRightUrl}));
             } catch (error) {
                 console.warn('[ContractItem] failed to save photo progress:', error);
-                Alert.alert('Could not save photo progress', 'The photo was uploaded, but its status may not be restored on this device.');
+                Alert.alert(t("Could not save photo progress"), t("The photo was uploaded, but its status may not be restored on this device."));
             }
 
             if (nextLeftUrl && nextRightUrl) {
-                Alert.alert('Success', 'Both photos uploaded. Contract status is now under review.');
+                Alert.alert(t("Success"), t("Both photos uploaded. Contract status is now under review."));
 
                 if (typeof onStatusUpdated === 'function') {
                     await onStatusUpdated(updateResult?.signedContract || null);
                 }
             }
         } catch (error) {
-            Alert.alert('Upload failed', error?.message || 'Could not upload photo. Please try again.');
+            Alert.alert(t("Upload failed"), error?.message || t("Could not upload photo. Please try again."));
         } finally {
             setIsUploading(false);
         }
@@ -237,44 +239,44 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
                 <View style={styles.contractMeta}>
                     <Image source={{uri: data.document}} style={styles.image} />
                     <View style={styles.contractTextBlock}>
-                        <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{data.name}</Text>
-                        <Text style={styles.description} numberOfLines={1} ellipsizeMode="tail">{data.city}</Text>
+                        <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">{t(data.name)}</Text>
+                        <Text style={styles.description} numberOfLines={1} ellipsizeMode="tail">{t(data.city)}</Text>
                     </View>
                 </View>
                 <View style={styles.status}>
-                    <Text style={styles.statusText}>{status}</Text>
+                    <Text style={styles.statusText}>{t(status)}</Text>
                 </View>
             </View>
             <View>
-                <Text style={styles.title}>{status === "under review" ? "The photos under review" : "Go to wrapping"}</Text>
-                <Text style={styles.description}>Contract duration: {contractDuration(data?.duration)}</Text>
-                {!!signedAt && <Text style={styles.description}>Signed at: {formatDateTimeLabel(signedAt)}</Text>}
+                <Text style={styles.title}>{t(status === "under review" ? t("The photos under review") : t("Go to wrapping"))}</Text>
+                <Text style={styles.description}>{t("Contract duration: ")}{t(contractDuration(data?.duration))}</Text>
+                {!!signedAt && <Text style={styles.description}>{t("Signed at: ")}{t(formatDateTimeLabel(signedAt))}</Text>}
             </View>
 
             {!isUnderReview && (
                 <>
-                    {photoStateError ? <Text style={styles.description}>{photoStateError}</Text> : null}
+                    {photoStateError ? <Text style={styles.description}>{t(photoStateError)}</Text> : null}
                     <View style={[styles.photoButtons, {display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 10}]}>
                         <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('left')} disabled={isUploading || isPhotoStateLoading || !!photoStateError || !!leftSidePhoto}>
                             <Camera width={30} height={30} />
-                            <Text style={styles.sideText}>{leftSidePhoto ? 'Left photo uploaded' : 'Left Side'}</Text>
+                            <Text style={styles.sideText}>{t(leftSidePhoto ? t("Left photo uploaded") : t("Left Side"))}</Text>
                         </Pressable>
                         <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('right')} disabled={isUploading || isPhotoStateLoading || !!photoStateError || !!rightSidePhoto}>
                             <Camera width={30} height={30} />
-                            <Text style={styles.sideText}>{rightSidePhoto ? 'Right photo uploaded' : 'Right Side'}</Text>
+                            <Text style={styles.sideText}>{t(rightSidePhoto ? t("Right photo uploaded") : t("Right Side"))}</Text>
                         </Pressable>
                     </View>
 
                     {isServiceVisitRegistered ? (
                         <Button_
-                            title="Open Map"
+                            title={t("Open Map")}
                             onPress={handleOpenMap}
                             style={{marginTop: 10}}
                             disabled={isUploading}
                         />
                     ) : (
                         <Button_
-                            title="Register service visit"
+                            title={t("Register service visit")}
                             onPress={() => setSelectedTab("service_visit")}
                             style={{marginTop: 10}}
                             disabled={isUploading}

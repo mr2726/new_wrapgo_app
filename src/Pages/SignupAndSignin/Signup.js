@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Pressable, Linking} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Pressable, Linking} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {Feather} from '@expo/vector-icons';
 
@@ -18,25 +20,25 @@ import {colors, radius, spacing, typography} from '../../styles/theme';
 const signupFields = [
     {
         key: 'fullName',
-        label: 'Full Name',
+        label: t("Full Name"),
         icon: 'user',
         isPassword: false,
     },
     {
         key: 'email',
-        label: 'Email',
+        label: t("Email"),
         icon: 'mail',
         isPassword: false,
     },
     {
         key: 'password',
-        label: 'Password',
+        label: t("Password"),
         icon: 'lock',
         isPassword: true,
     },
     {
         key: 'confirmPassword',
-        label: 'Confirm Password',
+        label: t("Confirm Password"),
         icon: 'lock',
         isPassword: true,
     },
@@ -89,13 +91,13 @@ export default function Signup({setLocalPage, setPage, signUpInfo}) {
     return (
         <View style={styles.screen}>
             <View style={{position: "relative", height: 50, marginBottom: 20}}>
-                <TopControl setLocalPage={setLocalPage} title="Create Account" switchTo="signin" />
+                <TopControl setLocalPage={setLocalPage} title={t("Create Account")} switchTo="signin" />
             </View>
             <FormScroll>
             {signupFields.map((field) => (
                 <Input_
                     key={field.key}
-                    label={field.label}
+                    label={t(field.label)}
                     icon={<Feather name={field.icon} size={20} color={colors.textMuted} />}
                     isPassword={field.isPassword}
                     value={inputValues[field.key]}
@@ -116,16 +118,16 @@ export default function Signup({setLocalPage, setPage, signUpInfo}) {
                     <View style={[styles.checkbox, isAgreed && styles.checkboxActive]}>
                         {isAgreed && <Feather name="check" size={14} color={colors.background} />}
                     </View>
-                    <Text style={styles.termsText}>I have read and agree to the</Text>
+                    <Text style={styles.termsText}>{t("I have read and agree to the")}</Text>
                 </Pressable>
-                <Text style={styles.termsLink} onPress={handleTermsPress}>Terms of Service</Text>
+                <Text style={styles.termsLink} onPress={handleTermsPress}>{t("Terms of Service link")}</Text>
             </View>
             {submitAttempted && formErrors.isAgreed && (
-                <Text style={styles.checkboxError}>{formErrors.isAgreed}</Text>
+                <Text style={styles.checkboxError}>{t(formErrors.isAgreed)}</Text>
             )}
-            <Button_ title="Sign Up" onPress={handleSubmit} disabled={false} />
+            <Button_ title={t("Sign Up")} onPress={handleSubmit} disabled={false} />
 
-            <Text style={styles.signinText}>Already have an account? <Text style={{color: colors.accent}} onPress={() => setLocalPage('signin')}>Sign In</Text></Text>
+            <Text style={styles.signinText}>{t("Already have an account?")} <Text style={{color: colors.accent}} onPress={() => setLocalPage('signin')}>{t("Sign In")}</Text></Text>
             </FormScroll>
         </View>
     );

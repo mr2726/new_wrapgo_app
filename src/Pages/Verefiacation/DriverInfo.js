@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 import {Feather} from '@expo/vector-icons';
@@ -18,7 +20,7 @@ export default function DriverInfo({collectedData, setCollectedData, validationE
         >
             <View style={styles.screen}>
                 <Input_
-                    label="Full Name"
+                    label={t("Full Name")}
                     value={collectedData.fullName}
                     onChangeText={(text) => {
                         setCollectedData({...collectedData, fullName: text});
@@ -26,10 +28,10 @@ export default function DriverInfo({collectedData, setCollectedData, validationE
                     style={{marginBottom: spacing.lg}}
                     editable={true}
                     error={validationErrors.fullName}
-                    errorText={validationErrors.fullName}
+                    errorText={t(validationErrors.fullName)}
                 />
                 <Input_
-                    label="Email Address"
+                    label={t("Email Address")}
                     value={collectedData.email}
                     onChangeText={(text) => {
                         setCollectedData({...collectedData, email: text});
@@ -38,12 +40,12 @@ export default function DriverInfo({collectedData, setCollectedData, validationE
                     style={{marginBottom: spacing.lg}}
                     editable={true}
                     error={validationErrors.email}
-                    errorText={validationErrors.email}
+                    errorText={t(validationErrors.email)}
                     type="email-address"
                     readOnly={true}
                 />
                 <Input_
-                    label="Phone Number"
+                    label={t("Phone Number")}
                     value={collectedData.phoneNumber}
                     onChangeText={(text) => {
                         setCollectedData({...collectedData, phoneNumber: text});
@@ -51,12 +53,12 @@ export default function DriverInfo({collectedData, setCollectedData, validationE
                     icon={<Feather name="phone" size={20} color={colors.icons} />}
                     style={{marginBottom: spacing.lg}}
                     error={validationErrors.phoneNumber}
-                    errorText={validationErrors.phoneNumber}
+                    errorText={t(validationErrors.phoneNumber)}
                     type="phone-pad"
                 />
 
                 <DateInput
-                    label="Date of Birth"
+                    label={t("Date of Birth")}
                     value={collectedData.birthDate}
                     onChange={(date) => {
                         setCollectedData({...collectedData, birthDate: date});

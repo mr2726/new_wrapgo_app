@@ -1,3 +1,4 @@
+import {t} from '../../../i18n/translate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Platform} from 'react-native';
 import * as Location from 'expo-location';
@@ -6,12 +7,13 @@ import * as TaskManager from 'expo-task-manager';
 
 import {
     LOCATION_PERMISSION_REQUESTED_KEY,
-    LOCATION_QUEUE_STORAGE_KEY,
     LOCATION_TASK_NAME,
     LOCATION_TASK_OPTIONS,
 } from './constants';
-import {flushLocationQueue} from './sync';
+import {clearLocationQueue, flushLocationQueue, setLocationTrackingDriver} from './sync';
 import './task';
+
+export {setLocationTrackingDriver};
 
 export const hasRequestedLocationPermissionsBefore = async () => {
     const value = await AsyncStorage.getItem(LOCATION_PERMISSION_REQUESTED_KEY);
@@ -33,7 +35,7 @@ export const requestLocationTrackingPermissions = async () => {
             foreground?.ios?.scope === 'whenInUse'
         ) {
             throw new Error(
-                'iOS granted only "When In Use" location access. To enable live tracking, open Settings > WrapGo > Location and choose "Always".'
+                t("iOS granted only \"When In Use\" location access. To enable live tracking, open Settings > WrapGo > Location and choose \"Always\".")
             );
         }
     }
@@ -80,7 +82,7 @@ export const startLocationTrackingIfNeeded = async () => {
 
     if (!taskManagerAvailable) {
         throw new Error(
-            'Expo TaskManager is unavailable in this build. Background location requires a development build or a standalone app, not Expo Go.'
+            t("Expo TaskManager is unavailable in this build. Background location requires a development build or a standalone app, not Expo Go.")
         );
     }
 
@@ -88,7 +90,7 @@ export const startLocationTrackingIfNeeded = async () => {
 
     if (!backgroundLocationAvailable) {
         throw new Error(
-            'Background location is unavailable in this build. Rebuild the app after applying the expo-location plugin configuration.'
+            t("Background location is unavailable in this build. Rebuild the app after applying the expo-location plugin configuration.")
         );
     }
 
@@ -105,13 +107,26 @@ export const startLocationTrackingIfNeeded = async () => {
 
     await Location.startLocationUpdatesAsync(
         LOCATION_TASK_NAME,
-        LOCATION_TASK_OPTIONS
+        {
+            ...LOCATION_TASK_OPTIONS,
+            foregroundService: {
+                ...LOCATION_TASK_OPTIONS.foregroundService,
+                notificationTitle: t("WrapGo location tracking is active"),
+                notificationBody: t("Driver GPS updates continue while the app is in the background."),
+            },
+        }
     );
 
     return {
         alreadyRunning: false,
         started: true,
     };
+};
+
+export const refreshLocationTrackingNotification = async () => {
+    if (!await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME)) return;
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+    await startLocationTrackingIfNeeded();
 };
 
 export const ensureLocationTrackingStarted = async (existingStatus) => {
@@ -165,7 +180,7 @@ export const stopLocationTracking = async () => {
         await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
     }
 
-    await AsyncStorage.removeItem(LOCATION_QUEUE_STORAGE_KEY);
+    await clearLocationQueue();
 };
 
 export const subscribeToLocationQueueSync = (onError) => {

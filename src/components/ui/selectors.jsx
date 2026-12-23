@@ -1,4 +1,6 @@
-import { Text, View, Pressable } from "react-native";
+import {t} from '../../i18n/translate';
+import { View, Pressable } from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import { Feather } from "@expo/vector-icons";
 import {colors, radius, typography} from '../../styles/theme';
@@ -22,7 +24,7 @@ export const Selector_ = ({
                 fontSize: typography.sizeLg,
                 fontFamily: typography.familyRegular,
                 }}>
-                {label}
+                {t(label)}
             </Text>
             <Pressable            
                 style={{
@@ -39,7 +41,7 @@ export const Selector_ = ({
                 onPress={() => {
                     setIsOpen(!isOpen);
                 }}        >
-                <Text style={{color: colors.textPrimary, marginBottom: 4, fontFamily: typography.familyRegular}}>{value ? value.label : ''}</Text>
+                <Text style={{color: colors.textPrimary, marginBottom: 4, fontFamily: typography.familyRegular}}>{t(value ? value.label : '')}</Text>
                 <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textSecondary} />
             </Pressable>
 
@@ -54,7 +56,7 @@ export const Selector_ = ({
                                 setIsOpen(false);
                             }}
                         >
-                            <Text style={{color: colors.textPrimary, fontFamily: typography.familyRegular}}>{option.label}</Text>
+                            <Text style={{color: colors.textPrimary, fontFamily: typography.familyRegular}}>{t(option.label)}</Text>
                         </Pressable>
                     ))}
                 </View>

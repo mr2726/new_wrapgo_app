@@ -15,6 +15,8 @@ const load = (file, mocks, exportName = 'default') => {
     vm.runInNewContext(code, {
         module, exports: module.exports, console,
         require: (name) => {
+            const localized = require('./localizationMock.cjs')(name, mocks);
+            if (localized) return localized;
             if (!(name in mocks)) throw new Error(`Unexpected dependency: ${name}`);
             return mocks[name];
         },

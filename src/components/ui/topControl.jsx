@@ -1,4 +1,6 @@
-import {Text, View, Image, Pressable, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Image, Pressable, StyleSheet} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {LinearGradient} from 'expo-linear-gradient';
 import {colors, spacing, typography} from '../../styles/theme';
@@ -18,7 +20,7 @@ export function TopControl({setLocalPage, title, additionalBTN, switchTo}) {
                     <Image source={require('./imgs/ArrowLeft.png')}/>
                 </LinearGradient>
               </Pressable>
-              <Text style={styles.text}>{title}</Text>
+              <Text style={styles.text}>{t(title)}</Text>
 
             </View>
             {additionalBTN === "settings" && 

@@ -1,11 +1,13 @@
-import {Text, View, TextInput, StyleSheet} from "react-native";
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from "react-native";
+import {Text, TextInput} from './LocalizedText';
 import {colors, typography} from "../../styles/theme";
 
 export const NonEditableInfo = ({value, label}) => {
     return (
         <View style={styles.container}>
-            <Text style={styles.label}>{label}</Text>
-            <Text style={styles.value}>{value}</Text>
+            <Text style={styles.label}>{t(label)}</Text>
+            <Text style={styles.value}>{t(value)}</Text>
         </View>
     )
 }

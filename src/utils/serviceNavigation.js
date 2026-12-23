@@ -1,3 +1,4 @@
+import {t} from '../i18n/translate';
 import {Linking} from 'react-native';
 
 export const buildCoordinate = (service) => {
@@ -35,11 +36,11 @@ export const openServiceNavigation = async (service) => {
     const coordinate = buildCoordinate(service);
 
     if (!coordinate) {
-        throw new Error('Selected service does not have map coordinates.');
+        throw new Error(t("Selected service does not have map coordinates."));
     }
 
     const destination = `${coordinate.latitude},${coordinate.longitude}`;
-    const encodedLabel = encodeURIComponent(service?.name || service?.title || 'Service');
+    const encodedLabel = encodeURIComponent(service?.name || service?.title || t("Service"));
     const mapUrls = [
         `geo:0,0?q=${destination}(${encodedLabel})`,
         `comgooglemaps://?daddr=${destination}&directionsmode=driving`,
@@ -59,5 +60,5 @@ export const openServiceNavigation = async (service) => {
         }
     }
 
-    throw new Error('No map application is available on this phone.');
+    throw new Error(t("No map application is available on this phone."));
 };

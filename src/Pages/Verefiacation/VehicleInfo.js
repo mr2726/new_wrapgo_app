@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 
@@ -12,7 +14,7 @@ export default function VehicleInfo({collectedData, setCollectedData, validation
     return (
         <View style={styles.screen}>
             <Input_
-                label="Vehicle Make"
+                label={t("Vehicle Make")}
                 value={collectedData.vehicleMake}
                 onChangeText={(text) => {
                     setCollectedData({...collectedData, vehicleMake: text});
@@ -21,10 +23,10 @@ export default function VehicleInfo({collectedData, setCollectedData, validation
                 editable={!readOnly}
                 readOnly={readOnly}
                 error={validationErrors.vehicleMake}
-                errorText={validationErrors.vehicleMake}
+                errorText={t(validationErrors.vehicleMake)}
             />
             <Input_
-                label="Vehicle Model"
+                label={t("Vehicle Model")}
                 value={collectedData.vehicleModel}
                 onChangeText={(text) => {
                     setCollectedData({...collectedData, vehicleModel: text});
@@ -33,10 +35,10 @@ export default function VehicleInfo({collectedData, setCollectedData, validation
                 editable={!readOnly}
                 readOnly={readOnly}
                 error={validationErrors.vehicleModel}
-                errorText={validationErrors.vehicleModel}
+                errorText={t(validationErrors.vehicleModel)}
             />
             <Input_
-                label="Vehicle Year"
+                label={t("Vehicle Year")}
                 value={collectedData.vehicleYear == null ? '' : String(collectedData.vehicleYear)}
                 onChangeText={(text) => {
                     setCollectedData({...collectedData, vehicleYear: text});
@@ -45,7 +47,7 @@ export default function VehicleInfo({collectedData, setCollectedData, validation
                 editable={!readOnly}
                 readOnly={readOnly}
                 error={validationErrors.vehicleYear}
-                errorText={validationErrors.vehicleYear}
+                errorText={t(validationErrors.vehicleYear)}
             />  
         </View>
     );

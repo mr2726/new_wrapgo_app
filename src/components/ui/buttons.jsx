@@ -1,4 +1,6 @@
-import {ActivityIndicator, Text, Pressable} from 'react-native';
+import {t} from '../../i18n/translate';
+import {ActivityIndicator, Pressable} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {colors, radius, spacing, typography} from '../../styles/theme';
 
@@ -39,7 +41,7 @@ export const Button_ = ({title, onPress, style, disabled, loading = false}) => {
         {loading || isPressed || disabled ? (
           <ActivityIndicator color={colors.textOnAccent} />
         ) : (
-          <Text style={{color: colors.textOnAccent, fontSize: typography.sizeLg, fontFamily: typography.familyMedium}}>{title}</Text>
+          <Text style={{color: colors.textOnAccent, fontSize: typography.sizeLg, fontFamily: typography.familyMedium}}>{t(title)}</Text>
         )}
     </Pressable>
   );

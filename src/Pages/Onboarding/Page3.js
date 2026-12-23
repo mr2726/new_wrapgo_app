@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Image} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Image} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 // Components
 import {LOGO} from '../../components/ui/LOGO';
@@ -13,8 +15,8 @@ export default function Page3() {
             </View>
             <View style={styles.TextContainer}>
                 <Image style={styles.chart} source={require('../../components/ui/imgs/onb_lastchart.png')} resizeMode="contain" />
-                <Text style={styles.title}>Track Your Weekly{'\n'}Performance</Text>
-                <Text style={styles.description}>Monitor performance, manage contracts, and optimize your earnings.</Text>
+                <Text style={styles.title}>{t("Track Your Weekly\nPerformance")}</Text>
+                <Text style={styles.description}>{t("Monitor performance, manage contracts, and optimize your earnings.")}</Text>
             </View>
         </View>
     );

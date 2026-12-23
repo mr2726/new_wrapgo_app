@@ -1,4 +1,6 @@
-import {View, Text, Image, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Image, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {colors, spacing, typography} from '../../styles/theme';
@@ -22,8 +24,8 @@ export default function Page1({header, footer}) {
                 <View style={styles.controls}>{header}</View>
                 <View style={styles.content}>
                     <View style={styles.TextContainer}>
-                        <Text style={styles.title}>Turn your Car Into{'\n'}Income</Text>
-                        <Text style={styles.description}>Drive as usual, earn while you move. No extra effort, just passive income.</Text>
+                        <Text style={styles.title}>{t("Turn your Car Into\nIncome")}</Text>
+                        <Text style={styles.description}>{t("Drive as usual, earn while you move. No extra effort, just passive income.")}</Text>
                     </View>
                 </View>
                 <View style={styles.controls}>{footer}</View>

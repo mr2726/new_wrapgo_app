@@ -1,4 +1,6 @@
-import {ActivityIndicator, Text, Pressable, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {ActivityIndicator, Pressable, StyleSheet} from 'react-native';
+import {Text} from './LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 import {Feather} from '@expo/vector-icons';
@@ -26,7 +28,7 @@ export function UploadDocuments({insideText, onPress, style, disabled = false, l
             ) : (
                 <Feather name="upload" size={24} color={colors.accent} />
             )}
-            <Text style={styles.text}>{insideText}</Text>
+            <Text style={styles.text}>{t(insideText)}</Text>
         </Pressable>
     );
 }

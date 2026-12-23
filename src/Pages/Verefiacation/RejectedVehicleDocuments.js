@@ -1,4 +1,6 @@
-import {StyleSheet, Text, View} from 'react-native';
+import {t} from '../../i18n/translate';
+import {StyleSheet, View} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 import {TopControl} from '../../components/ui/topControl';
@@ -30,7 +32,7 @@ export default function RejectedVehicleDocuments({setLocalPage}) {
             else if (typeof refresh === 'function') await refresh();
             setSubmitted(true);
         } catch (submissionError) {
-            setError(submissionError?.message || 'Could not submit your documents. Please try again.');
+            setError(submissionError?.message || t("Could not submit your documents. Please try again."));
         } finally {
             inFlight.current = false;
             setSubmitting(false);
@@ -48,25 +50,25 @@ export default function RejectedVehicleDocuments({setLocalPage}) {
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                <TopControl title="Vehicle Documentation" setLocalPage={() => {
+                <TopControl title={t("Vehicle Documentation")} setLocalPage={() => {
                     if (!submitting) setLocalPage('home');
                 }} />
             </View>
             {submitted ? (
-                <Success title="Documents Submitted" description="Your documents are under review again." />
+                <Success title={t("Documents Submitted")} description={t("Your documents are under review again.")} />
             ) : (
                 <>
-                    <Text style={styles.instructions}>Your verification was rejected. Please take new photos of both sides of your vehicle registration.</Text>
+                    <Text style={styles.instructions}>{t("Your verification was rejected. Please take new photos of both sides of your vehicle registration.")}</Text>
                     <VehicleDocuments collectedData={data} setCollectedData={setData} useSignedPreview />
                 </>
             )}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text style={styles.error}>{t(error)}</Text> : null}
             {submitted ? (
-                <Button_ title="Go to Home" onPress={() => setLocalPage('home')} />
+                <Button_ title={t("Go to Home")} onPress={() => setLocalPage('home')} />
             ) : error && front && back ? (
-                <Button_ title="Retry submission" onPress={() => submit(front, back)} loading={submitting} />
+                <Button_ title={t("Retry submission")} onPress={() => submit(front, back)} loading={submitting} />
             ) : front && back ? (
-                <Button_ title="Go to Home" disabled onPress={() => setLocalPage('home')} />
+                <Button_ title={t("Go to Home")} disabled onPress={() => setLocalPage('home')} />
             ) : null}
         </View>
     );

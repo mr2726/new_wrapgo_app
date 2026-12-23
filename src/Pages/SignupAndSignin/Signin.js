@@ -1,4 +1,6 @@
-import {View, Text, Pressable, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Pressable, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {Feather} from '@expo/vector-icons';
 
@@ -52,21 +54,21 @@ export default function Signin({setLocalPage, setPage}) {
             setPage('content');
         } catch (error) {
             console.error('Sign in error:', error);
-            setAuthError(error?.message || 'Failed to sign in');
+            setAuthError(error?.message || t("Failed to sign in"));
         }
     };
 
     return (
         <FormScroll contentContainerStyle={styles.screen}>
             <View style={styles.welcomeBlock}>
-                <Text style={{color: colors.textPrimary, fontSize: typography.size2xl, fontFamily: typography.familyBold}}>Welcome to </Text>
+                <Text style={{color: colors.textPrimary, fontSize: typography.size2xl, fontFamily: typography.familyBold}}>{t("Welcome to")} </Text>
                 <LOGO />
             </View>
             <View style={styles.form}>
             {SIGNIN_FIELDS.map((field) => (
                 <Input_
                     key={field.key}
-                    label={field.label}
+                    label={t(field.label)}
                     icon={<Feather name={field.icon} size={20} color={colors.textMuted} />}
                     isPassword={field.isPassword}
                     value={inputValues[field.key]}
@@ -77,15 +79,15 @@ export default function Signin({setLocalPage, setPage}) {
                 />
             ))}
             {Boolean(authError) && (
-                <Text style={styles.authError}>{authError}</Text>
+                <Text style={styles.authError}>{t(authError)}</Text>
             )}
             <Pressable onPress={() => {setLocalPage('otp')}} style={{alignSelf: 'flex-end', marginTop: 2}}>
-                <Text style={styles.forgotPassword}>Forgot Password?</Text>
+                <Text style={styles.forgotPassword}>{t("Forgot Password?")}</Text>
             </Pressable>
-            <Button_ style={{marginTop: 20}} title="Sign In" onPress={handleSignIn} disabled={false} />
+            <Button_ style={{marginTop: 20}} title={t("Sign In")} onPress={handleSignIn} disabled={false} />
             <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 20}}>
-                <Text style={{color: colors.textMuted, fontSize: typography.sizeSm, fontFamily: typography.familyRegular}}>Don't have an account?</Text>
-                <Pressable onPress={() => setLocalPage('signup')}><Text style={{color: colors.accent, marginLeft: 5, fontSize: typography.sizeSm, fontFamily: typography.familyRegular}}>Sign Up</Text></Pressable>
+                <Text style={{color: colors.textMuted, fontSize: typography.sizeSm, fontFamily: typography.familyRegular}}>{t("Don't have an account?")}</Text>
+                <Pressable onPress={() => setLocalPage('signup')}><Text style={{color: colors.accent, marginLeft: 5, fontSize: typography.sizeSm, fontFamily: typography.familyRegular}}>{t("Sign Up")}</Text></Pressable>
             </View>
             </View>
         </FormScroll>
