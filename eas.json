@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "cli": {"appVersionSource": "local"},
   "build": {
     "base": {
@@ -11,5 +12,16 @@
     "development": {"extends": "base", "developmentClient": true, "distribution": "internal"},
     "preview": {"extends": "base", "distribution": "internal"},
     "production": {"extends": "base", "android": {"buildType": "app-bundle"}}
+=======
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+>>>>>>> 108ecb54ce857fb00cdf448ddfd2bdeb976ad76e
   }
 }

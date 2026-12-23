@@ -37,8 +37,13 @@
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION"
       ],
+<<<<<<< HEAD
       "package": "com.wrapgo.app",
       "versionCode": 1
+=======
+      "package": "com.azngload.wrapgo_application",
+      "versionCode": 2
+>>>>>>> 108ecb54ce857fb00cdf448ddfd2bdeb976ad76e
     },
     "web": {
       "favicon": "./assets/favicon.png"
