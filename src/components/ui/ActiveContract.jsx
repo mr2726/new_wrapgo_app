@@ -1,7 +1,7 @@
 import {View, Text, StyleSheet, Image} from "react-native";
 import React from "react";
 import {colors, typography} from "../../styles/theme";
-import {contractEnd} from "../../utils/campaign";
+import {contractPeriod} from "../../utils/campaign";
 
 const formatDateTimeLabel = (value) => {
     if (!value) {
@@ -21,17 +21,15 @@ const formatDateTimeLabel = (value) => {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
+        timeZone: 'UTC',
     }).format(date);
 };
 
-export function ActiveContract({data, status, signedAt}) {
-    const contractEndDate = React.useMemo(() => {
-        if (!data?.created_at) {
-            return null;
-        }
-
-        return contractEnd(new Date(data.created_at), data.duration);
-    }, [data?.created_at, data?.duration]);
+export function ActiveContract({data, status, signedAt, wrapedAt, contractId, userData, vehicle}) {
+    const {start, end} = React.useMemo(
+        () => contractPeriod(data?.duration, userData, contractId ?? data?.id, {wraped_at: wrapedAt, status}, vehicle),
+        [data?.duration, data?.id, contractId, wrapedAt, status, userData?.active_contract_id, vehicle?.wraped, vehicle?.wraped_at]
+    );
 
     return (
         <View style={styles.container}>
@@ -48,7 +46,8 @@ export function ActiveContract({data, status, signedAt}) {
                 </View>
             </View>
             <View>
-                <Text style={styles.description}>Contract ends: {formatDateTimeLabel(contractEndDate)}</Text>
+                <Text style={styles.description}>Contract starts: {start ? formatDateTimeLabel(start) : 'Waiting for wrap'}</Text>
+                <Text style={styles.description}>Contract ends: {end ? formatDateTimeLabel(end) : '-'}</Text>
                 {!!signedAt && <Text style={styles.description}>Signed at: {formatDateTimeLabel(signedAt)}</Text>}
             </View>
         </View>

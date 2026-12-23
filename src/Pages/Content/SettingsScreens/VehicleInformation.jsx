@@ -1,42 +1,34 @@
-import {View, Text, ScrollView, StyleSheet} from "react-native";
+import {View, Text, ScrollView} from "react-native";
 import React from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import {colors} from "../../../styles/theme";
 // COMPONENTS
 import { TopControl } from "../../../components/ui/topControl";
 import { NonEditableInfo } from "../../../components/ui/NonEdditableInfo";
 // ----------------------------------------------------------------
 // SERVICES 
-import {getVehicleDataByOTP} from "../../../components/service/service";
+import {getMyVehicle} from "../../../components/service/service";
 // ----------------------------------------------------------------
 
 export default function VehicleInformation ({setPage, setSettingsPage}) {
     const [vehicleData, setVehicleData] = React.useState(null);
+    const [loading, setLoading] = React.useState(true);
+    const [errorMessage, setErrorMessage] = React.useState('');
     React.useEffect(() => {
+        let isMounted = true;
         const fetchVehicleData = async () => {
             try {
-                const userDataString = await AsyncStorage.getItem("userData");
-                if (!userDataString) {
-                    setVehicleData(null);
-                    return;
-                }
-
-                const userData = JSON.parse(userDataString);
-                const inviteCode = String(userData?.carid || "").trim();
-
-                if (!inviteCode) {
-                    setVehicleData(null);
-                    return;
-                }
-
-                const data = await getVehicleDataByOTP(inviteCode);
-                setVehicleData(data);
+                const data = await getMyVehicle();
+                if (isMounted) setVehicleData(data);
             } catch (error) {
                 console.error("Error fetching vehicle data:", error);
-                setVehicleData(null);
+                if (isMounted) setErrorMessage(error?.message || 'Could not load vehicle information.');
+            } finally {
+                if (isMounted) setLoading(false);
             }
         };
 
         fetchVehicleData();
+        return () => { isMounted = false; };
     }, []);
 
     return (
@@ -45,6 +37,11 @@ export default function VehicleInformation ({setPage, setSettingsPage}) {
                 <TopControl title="Vehicle Information" setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
             </View>
             <View>
+                {loading ? <Text style={{color: colors.textSecondary}}>Loading vehicle information...</Text> : null}
+                {errorMessage ? <Text style={{color: colors.textSecondary}}>{errorMessage}</Text> : null}
+                {!loading && !errorMessage && !vehicleData ? (
+                    <Text style={{color: colors.textSecondary}}>No vehicle is linked to your account.</Text>
+                ) : null}
                 {vehicleData && (
                     <>
                         <NonEditableInfo label="Vehicle Make" value={vehicleData.mark} />
@@ -57,9 +54,3 @@ export default function VehicleInformation ({setPage, setSettingsPage}) {
         </ScrollView>
     )
 }
-
-const styles = StyleSheet.create({
-    text: {
-        color: "white"
-    }
-})

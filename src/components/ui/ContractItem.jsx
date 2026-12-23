@@ -5,13 +5,14 @@ import * as ImagePicker from 'expo-image-picker';
 import {colors, typography} from "../../styles/theme";
 import {Camera} from "../Icons";
 import {supabase} from "../service/supabase";
-import {contractEnd} from "../../utils/campaign";
+import {contractDuration} from "../../utils/campaign";
 
 // COMPONENTS
 import {Button_} from "../ui/buttons";
 import {
     getRegisteredServiceVisit,
     getServiceLocation,
+    getVehicleWrapPhotos,
     uploadImageToStorage,
     updateVehicleWrapPhotos,
 } from "../service/service";
@@ -20,6 +21,16 @@ import {requestPhotoPermission} from "../service/photoPermissions";
 // --------------------------------------------------------------
 
 const normalizeStatus = (value) => String(value || '').trim().toLowerCase();
+
+const photoPath = (value) => {
+    if (typeof value !== 'string' || !value) return null;
+    const marker = '/object/public/documents/';
+    const index = value.indexOf(marker);
+    return index === -1 ? value : value.slice(index + marker.length);
+};
+
+const existingPhoto = (cached, stored) =>
+    photoPath(cached) && photoPath(cached) === photoPath(stored) ? cached : null;
 
 const formatDateTimeLabel = (value) => {
     if (!value) {
@@ -39,6 +50,7 @@ const formatDateTimeLabel = (value) => {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
+        timeZone: 'UTC',
     }).format(date);
 };
 
@@ -49,6 +61,8 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
     const [isServiceVisitRegistered, setIsServiceVisitRegistered] = React.useState(false);
     const [userId, setUserId] = React.useState(null);
     const [visitServiceId, setVisitServiceId] = React.useState(null);
+    const [isPhotoStateLoading, setIsPhotoStateLoading] = React.useState(true);
+    const [photoStateError, setPhotoStateError] = React.useState(null);
 
     const handleOpenMap = async () => {
         try {
@@ -63,24 +77,59 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
     const normalizedStatus = React.useMemo(() => normalizeStatus(status), [status]);
     const effectiveContractId = contractId ?? userData?.contractid ?? null;
     const isUnderReview = normalizedStatus === 'under review';
-
-    const contractEndDate = React.useMemo(() => {
-        if (!data?.created_at) {
-            return null;
-        }
-
-        return contractEnd(new Date(data.created_at), data.duration);
-    }, [data?.created_at, data?.duration]);
+    const photoKey = userId && effectiveContractId != null
+        ? `wrap-photos:${userId}:${effectiveContractId}:${userData?.carid || ''}`
+        : null;
 
     React.useEffect(() => {
         const getUserId = async () => {
-            const {data: {user}} = await supabase.auth.getUser();
+            const {data: {user}, error} = await supabase.auth.getUser();
+            if (error || !user) {
+                console.warn('[ContractItem] failed to authenticate for photos:', error?.message || 'User not found');
+                setPhotoStateError('Please sign in again to upload photos.');
+                setIsPhotoStateLoading(false);
+                return;
+            }
             if (user) {
                 setUserId(user.id);
             }
         };
         getUserId();
     }, []);
+
+    React.useEffect(() => {
+        let isMounted = true;
+        setLeftSidePhoto(null);
+        setRightSidePhoto(null);
+        setPhotoStateError(null);
+        setIsPhotoStateLoading(true);
+        if (!photoKey) {
+            if (userId) {
+                setPhotoStateError('Contract ID is missing. Please reopen this page and try again.');
+                setIsPhotoStateLoading(false);
+            }
+            return () => { isMounted = false; };
+        }
+
+        Promise.all([AsyncStorage.getItem(photoKey), getVehicleWrapPhotos(userData?.carid)]).then(async ([value, vehicle]) => {
+            if (!isMounted) return;
+            const photos = value ? JSON.parse(value) : {};
+            const left = existingPhoto(photos.left, vehicle.left_img);
+            const right = existingPhoto(photos.right, vehicle.right_img);
+            if (value && (left !== (photos.left || null) || right !== (photos.right || null))) {
+                await AsyncStorage.setItem(photoKey, JSON.stringify({left, right}));
+            }
+            if (!isMounted) return;
+            setLeftSidePhoto(left);
+            setRightSidePhoto(right);
+        }).catch((error) => {
+            console.warn('[ContractItem] failed to load photo progress:', error);
+            if (isMounted) setPhotoStateError('Could not load photo progress. Please reopen this page and try again.');
+        }).finally(() => {
+            if (isMounted) setIsPhotoStateLoading(false);
+        });
+        return () => { isMounted = false; };
+    }, [photoKey, userData?.carid]);
 
     React.useEffect(() => {
         let isMounted = true;
@@ -129,8 +178,8 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
 
             const cameraResult = await ImagePicker.launchCameraAsync({
                 mediaTypes: ['images'],
-                allowsEditing: true,
-                aspect: [4, 3],
+                cameraType: ImagePicker.CameraType.back,
+                allowsEditing: false,
                 quality: 0.9,
             });
 
@@ -147,14 +196,9 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
             });
 
             const uploadedUrl = uploadResult.publicUrl;
-            const nextLeftUrl = side === 'left' ? uploadedUrl : leftSidePhoto;
-            const nextRightUrl = side === 'right' ? uploadedUrl : rightSidePhoto;
-
-            if (side === 'left') {
-                setLeftSidePhoto(uploadedUrl);
-            } else {
-                setRightSidePhoto(uploadedUrl);
-            }
+            const vehicle = await getVehicleWrapPhotos(userData?.carid);
+            const nextLeftUrl = side === 'left' ? uploadedUrl : existingPhoto(leftSidePhoto, vehicle.left_img);
+            const nextRightUrl = side === 'right' ? uploadedUrl : existingPhoto(rightSidePhoto, vehicle.right_img);
 
             const updateResult = await updateVehicleWrapPhotos({
                 inviteCode: userData?.carid,
@@ -163,6 +207,15 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
                 driverEmail: userData?.email,
                 contractId: effectiveContractId,
             });
+
+            setLeftSidePhoto(nextLeftUrl);
+            setRightSidePhoto(nextRightUrl);
+            try {
+                await AsyncStorage.setItem(photoKey, JSON.stringify({left: nextLeftUrl, right: nextRightUrl}));
+            } catch (error) {
+                console.warn('[ContractItem] failed to save photo progress:', error);
+                Alert.alert('Could not save photo progress', 'The photo was uploaded, but its status may not be restored on this device.');
+            }
 
             if (nextLeftUrl && nextRightUrl) {
                 Alert.alert('Success', 'Both photos uploaded. Contract status is now under review.');
@@ -194,20 +247,21 @@ export const ContractItem = ({data, status, signedAt, contractId, onStatusUpdate
             </View>
             <View>
                 <Text style={styles.title}>{status === "under review" ? "The photos under review" : "Go to wrapping"}</Text>
-                <Text style={styles.description}>Contract ends: {formatDateTimeLabel(contractEndDate)}</Text>
+                <Text style={styles.description}>Contract duration: {contractDuration(data?.duration)}</Text>
                 {!!signedAt && <Text style={styles.description}>Signed at: {formatDateTimeLabel(signedAt)}</Text>}
             </View>
 
             {!isUnderReview && (
                 <>
+                    {photoStateError ? <Text style={styles.description}>{photoStateError}</Text> : null}
                     <View style={[styles.photoButtons, {display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 10}]}>
-                        <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('left')} disabled={isUploading}>
+                        <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('left')} disabled={isUploading || isPhotoStateLoading || !!photoStateError || !!leftSidePhoto}>
                             <Camera width={30} height={30} />
-                            <Text style={styles.sideText}>Left Side</Text>
+                            <Text style={styles.sideText}>{leftSidePhoto ? 'Left photo uploaded' : 'Left Side'}</Text>
                         </Pressable>
-                        <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('right')} disabled={isUploading}>
+                        <Pressable style={styles.sidePick} onPress={() => openCameraAndUpload('right')} disabled={isUploading || isPhotoStateLoading || !!photoStateError || !!rightSidePhoto}>
                             <Camera width={30} height={30} />
-                            <Text style={styles.sideText}>Right Side</Text>
+                            <Text style={styles.sideText}>{rightSidePhoto ? 'Right photo uploaded' : 'Right Side'}</Text>
                         </Pressable>
                     </View>
 

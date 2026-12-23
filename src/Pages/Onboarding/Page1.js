@@ -1,16 +1,32 @@
 import {View, Text, Image, StyleSheet} from 'react-native';
 import React from 'react';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {colors, spacing, typography} from '../../styles/theme';
 
-export default function Page1() {
+export default function Page1({header, footer}) {
+    const insets = useSafeAreaInsets();
+
     return (
         <View style={styles.screen}>
-            <View style={styles.imageArea}>
-                <Image source={require('../../components/ui/imgs/W.png')} style={styles.image} />
-            </View>
-            <View style={styles.TextContainer}>
-                <Text style={styles.title}>Turn your Car Into{'\n'}Income</Text>
-                <Text style={styles.description}>Drive as usual, earn while you move. No extra effort, just passive income.</Text>
+            <Image
+                source={require('../../components/ui/imgs/W.png')}
+                style={styles.image}
+                resizeMode="contain"
+                pointerEvents="none"
+            />
+            <View style={[styles.screenContent, {
+                paddingTop: insets.top + spacing.lg,
+                paddingLeft: insets.left + spacing.lg,
+                paddingRight: insets.right + spacing.lg,
+            }]}>
+                <View style={styles.controls}>{header}</View>
+                <View style={styles.content}>
+                    <View style={styles.TextContainer}>
+                        <Text style={styles.title}>Turn your Car Into{'\n'}Income</Text>
+                        <Text style={styles.description}>Drive as usual, earn while you move. No extra effort, just passive income.</Text>
+                    </View>
+                </View>
+                <View style={styles.controls}>{footer}</View>
             </View>
         </View>
     );
@@ -19,21 +35,31 @@ export default function Page1() {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        marginBottom: 50,
+    },
+    screenContent: {
+        flex: 1,
     },
     title: {
         fontSize: typography.size2xl,
         fontFamily: typography.familyMedium,
         color: colors.textPrimary,
     },
-    imageArea: {
-        flex: 1,
-        minHeight: 0,
-    },
     image: {
         position: 'absolute',
-        top: -65,
+        top: 0,
+        left: 0,
         right: 0,
+        width: '100%',
+        aspectRatio: 393 / 334,
+    },
+    controls: {
+        zIndex: 1,
+    },
+    content: {
+        flex: 1,
+        minHeight: 0,
+        justifyContent: 'flex-end',
+        marginBottom: 50,
     },
     TextContainer: {
         zIndex: 1,

@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import * as ImageManipulator from 'expo-image-manipulator';
 import {buildWeeklyStatsUpdate} from './location/weeklyStats';
 import {LOCATION_QUEUE_STORAGE_KEY, LOCATION_TASK_NAME} from './location/constants';
+import {DRIVER_STATUS} from '../../utils/driverStatus';
 
 const STORAGE_BUCKET = 'documents';
 const VEHICLE_DOCS_PREFIX = 'vehicle-documents';
@@ -23,16 +24,20 @@ const getServiceVisitRegistrationStorageKey = ({email, contractId}) => {
 };
 
 export const getRegisteredServiceVisit = async ({contractId}) => {
+   if (contractId == null) return null;
+   const userId = await requireAuthUserId();
    const {data, error} = await supabase.from('service_visits')
-     .select('id, service_id, visit_at').eq('contract_id', contractId)
+     .select('id, service_id, visit_at').eq('contract_id', contractId).eq('user_id', userId)
      .order('created_at', {ascending: false}).limit(1).maybeSingle();
    if (error) throw error;
    return data || null;
  };
 
  export const hasRegisteredServiceVisit = async ({contractId}) => {
+  if (contractId == null) return false;
+  const userId = await requireAuthUserId();
   const {count, error} = await supabase.from('service_visits')
-    .select('id', {count: 'exact', head: true}).eq('contract_id', contractId);
+    .select('id', {count: 'exact', head: true}).eq('contract_id', contractId).eq('user_id', userId);
   if (error) throw error;
   return (count ?? 0) > 0;
 };
@@ -288,7 +293,7 @@ export async function finalizeDriverRegistration(userId, payload) {
         dateofbirsday: payload.birthDate,
         carid: payload.otp,
         selfie: payload.selfie || null,
-        status: 'In Progress',
+        status: DRIVER_STATUS.IN_PROGRESS,
     };
 
     if (existing) {
@@ -337,7 +342,7 @@ export async function saveDriverData(userId, fullName, email) {
             lan: null,
             phone: null,
             kmtoday: 0,
-            status: 'Pending',
+            status: DRIVER_STATUS.IN_PROGRESS,
             email: email,
             carid: null,
             fleet: null,
@@ -382,10 +387,22 @@ export async function getVehicleDataByOTP(code) {
     return data[0];
 }
 
-export async function getMyVehicle() {
-    const {data: {user}} = await supabase.auth.getUser();
-    const {data, error} = await supabase.from('vehicles')
-        .select('mark, model, year, plate, invite_code').eq('signeddriveremail', user.email).maybeSingle();
+export async function getMyVehicle(email, inviteCode) {
+    if (!email) {
+        const {data: {user}, error: authError} = await supabase.auth.getUser();
+        if (authError) throw authError;
+        email = user?.email;
+    }
+    if (!email) throw new Error('Please sign in again to view your vehicle.');
+    const lookup = (columns) => {
+        let query = supabase.from('vehicles').select(columns).eq('signeddriveremail', email);
+        if (inviteCode != null && inviteCode !== '') query = query.eq('invite_code', inviteCode);
+        return query.order('created_at', {ascending: false}).limit(1).maybeSingle();
+    };
+    let {data, error} = await lookup('mark, model, year, plate, invite_code, wraped, wraped_at');
+    if (error && (error.code === '42703' || error.code === 'PGRST204') && String(error.message || '').includes('wraped_at')) {
+        ({data, error} = await lookup('mark, model, year, plate, invite_code, wraped'));
+    }
     if (error) throw error;
     return data;
 }
@@ -439,7 +456,7 @@ export async function updateDriverData(updatedData) {
             lat: null,
             lan: null,
             kmtoday: 0,
-            status: 'In Progress',
+            status: DRIVER_STATUS.IN_PROGRESS,
             carid: updatedData.otp,
             fleet: null,
             zonehourse: 0,
@@ -473,6 +490,22 @@ export async function updateVehicleData(vehicleId, updatedData) {
         throw error;
     }
     return data;
+}
+
+export async function resubmitDriverDocuments({frontView, backView}) {
+    if (!frontView || !backView) {
+        throw new Error('Take photos of the front and back of your vehicle registration.');
+    }
+
+    const {data, error} = await supabase.rpc('resubmit_driver_documents', {
+        p_front: frontView,
+        p_back: backView,
+    });
+    if (error) throw error;
+
+    const driver = Array.isArray(data) ? data[0] : data;
+    if (!driver) throw new Error('Your documents could not be submitted. Please try again.');
+    return driver;
 }
 
 // Update Personal Information in drivers table after changing in the settings screen.
@@ -901,6 +934,17 @@ export const getCampaignById = async (campaignId) => {
     return data || null;
 };
 
+export const getVehicleWrapPhotos = async (inviteCode) => {
+    if (!inviteCode) throw new Error('Vehicle invite code is required to load wrap photos.');
+    const {data, error} = await supabase.from('vehicles')
+        .select('left_img, right_img')
+        .eq('invite_code', inviteCode)
+        .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Could not find your vehicle to check wrap photos.');
+    return data;
+};
+
 export const updateVehicleWrapPhotos = async ({
     inviteCode,
     leftImageUrl,
@@ -942,6 +986,9 @@ export const updateVehicleWrapPhotos = async ({
 
         throw vehicleError;
     }
+    if (!vehicleData) {
+        throw new Error('Could not update the vehicle photos. Please check your vehicle and try again.');
+    }
 
     const isBothSidesUploaded = Boolean(leftImageUrl) && Boolean(rightImageUrl);
 
@@ -966,6 +1013,9 @@ export const updateVehicleWrapPhotos = async ({
 
         if (signedContractError) {
             throw signedContractError;
+        }
+        if (!signedContractRow) {
+            throw new Error('Could not update the contract status. Please try again.');
         }
 
         signedContractData = signedContractRow || null;

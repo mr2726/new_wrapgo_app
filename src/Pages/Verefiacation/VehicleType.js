@@ -72,7 +72,7 @@ export default function VehicleType({collectedData, setCollectedData, validation
                     otp: otpValue,
                     vehicleMake: vehicleData?.mark || '',
                     vehicleModel: vehicleData?.model || '',
-                    vehicleYear: vehicleData?.year || '',
+                    vehicleYear: vehicleData?.year == null ? '' : String(vehicleData.year),
                 }));
             })
             .catch((err) => {

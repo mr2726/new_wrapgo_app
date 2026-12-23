@@ -10,6 +10,9 @@ import {Selector_} from "../ui/selectors";
 
 import {getServiceLocation, sendServiceVisit, getRegisteredServiceVisit} from "../service/service";
 import {buildCoordinate, openServiceNavigation} from "../../utils/serviceNavigation";
+import {isFutureVisit, nextVisitMinute} from "../../utils/serviceVisitTime";
+
+const pendingDraftWrites = new Map();
 
 const formatDateTime = (value) => {
     const safeValue = value instanceof Date ? value : new Date();
@@ -51,14 +54,18 @@ const normalizeServiceOptions = (services) => (Array.isArray(services) ? service
         raw: service,
     }));
 
-export const ServiceVisit = ({contract}) => {
+export const ServiceVisit = ({contract, contractId, userId}) => {
     const [serviceLocation, setServiceLocation] = React.useState([]);
     const [selectedService, setSelectedService] = React.useState(null);
-    const [visitDateTime, setVisitDateTime] = React.useState(new Date());
+    const [visitDateTime, setVisitDateTime] = React.useState(nextVisitMinute);
     const [serviceLocationError, setServiceLocationError] = React.useState(null);
     const [isServiceLocationLoading, setIsServiceLocationLoading] = React.useState(true);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isRegistered, setIsRegistered] = React.useState(false);
+    const [isVisitLoading, setIsVisitLoading] = React.useState(true);
+    const [visitError, setVisitError] = React.useState(null);
+    const [expiredDraft, setExpiredDraft] = React.useState(false);
+    const draftKey = userId && contractId != null ? `service-visit-date:${userId}:${contractId}` : null;
 
     const serviceOptions = React.useMemo(() => normalizeServiceOptions(serviceLocation), [serviceLocation]);
     const selectedServiceOption = React.useMemo(
@@ -113,38 +120,74 @@ export const ServiceVisit = ({contract}) => {
     useEffect(() => {
         let isMounted = true;
 
-        if (!contract?.contract_id) {
-            setIsRegistered(false);
+        setIsVisitLoading(true);
+        setVisitError(null);
+        setExpiredDraft(false);
+        setIsRegistered(false);
+
+        if (!contract || !draftKey) {
+            if (contract) {
+                setVisitError('Could not identify your contract or account. Please reopen this page.');
+                setIsVisitLoading(false);
+            }
             return undefined;
         }
 
-        getRegisteredServiceVisit({contractId: contract.contract_id})
-            .then((visit) => {
-                if (!isMounted || !visit) {
-                    return;
-                }
+        const loadVisit = async () => {
+            try {
+                await pendingDraftWrites.get(draftKey);
+                const [visit, draft] = await Promise.all([
+                    getRegisteredServiceVisit({contractId}),
+                    AsyncStorage.getItem(draftKey),
+                ]);
+                if (!isMounted) return;
 
-                setIsRegistered(true);
-                setVisitDateTime(new Date(visit.visit_at));
-                const registeredService = serviceLocation.find((s) => String(s.id) === String(visit.service_id));
-                if (registeredService) {
-                    setSelectedService(registeredService);
+                if (visit) {
+                    setIsRegistered(true);
+                    setVisitDateTime(new Date(visit.visit_at));
+                    const registeredService = serviceLocation.find((s) => String(s.id) === String(visit.service_id));
+                    setSelectedService(registeredService || null);
+                } else {
+                    const savedDate = draft ? new Date(draft) : null;
+                    setExpiredDraft(!!draft && !isFutureVisit(savedDate));
+                    setVisitDateTime(isFutureVisit(savedDate) ? savedDate : nextVisitMinute());
                 }
-            })
-            .catch((error) => console.warn('Failed to check service visit:', error?.message || error));
+            } catch (error) {
+                console.warn('Failed to load service visit:', error);
+                if (isMounted) setVisitError('Could not load your service visit. Please reopen this page and try again.');
+            } finally {
+                if (isMounted) setIsVisitLoading(false);
+            }
+        };
+        loadVisit();
 
         return () => {
             isMounted = false;
         };
-    }, [contract?.contract_id, serviceLocation]);
+    }, [contract, contractId, draftKey, serviceLocation]);
+
+    const handleDateChange = (date) => {
+        setVisitDateTime(date);
+        setExpiredDraft(false);
+        const write = (pendingDraftWrites.get(draftKey) || Promise.resolve())
+            .then(() => AsyncStorage.setItem(draftKey, date.toISOString()))
+            .catch((error) => {
+                console.warn('Failed to save service visit date:', error);
+                Alert.alert('Could not save date', 'Your selected date may not be restored. Please try again.');
+            })
+            .finally(() => {
+                if (pendingDraftWrites.get(draftKey) === write) pendingDraftWrites.delete(draftKey);
+            });
+        pendingDraftWrites.set(draftKey, write);
+    };
 
     const handleOpenMap = React.useCallback(async () => {
         try {
-            await openServiceNavigation(selectedService || serviceLocation[0]);
+            await openServiceNavigation(selectedService);
         } catch (error) {
             Alert.alert('Map unavailable', error?.message || 'Could not open the map.');
         }
-    }, [selectedService, serviceLocation]);
+    }, [selectedService]);
 
     const handleSendServiceVisit = React.useCallback(async () => {
         if (isSubmitting) {
@@ -157,13 +200,17 @@ export const ServiceVisit = ({contract}) => {
             Alert.alert('Service not selected', 'Please select a service first.');
             return;
         }
+        if (!isFutureVisit(visitDateTime)) {
+            Alert.alert('Invalid visit time', 'Please select a date and time in the future.');
+            return;
+        }
 
         setIsSubmitting(true);
 
         try {
             await sendServiceVisit({
                 serviceId: targetService.id,
-                contractId: contract?.contract_id,
+                contractId,
                 visitAt: visitDateTime,
             });
 
@@ -175,7 +222,7 @@ export const ServiceVisit = ({contract}) => {
         } finally {
             setIsSubmitting(false);
         }
-    }, [contract, isSubmitting, selectedService, serviceLocation, visitDateTime]);
+    }, [contractId, isSubmitting, selectedService, serviceLocation, visitDateTime]);
 
     if (!contract) {
         return (
@@ -200,45 +247,53 @@ export const ServiceVisit = ({contract}) => {
                 <MapMark style={{marginTop: 10}} width={20} height={20} fill={colors.primary} />
                 <Text style={styles.secondaryText}>Service Center Location</Text>
             </View>
-            <Selector_
-                label="Select service"
-                options={serviceOptions}
-                value={selectedServiceOption}
-                onValueChange={(option) => setSelectedService(option.raw)}
-            />
+            {isRegistered ? (
+                <Text style={styles.secondaryText}>{selectedService?.name || 'Service location unavailable'}</Text>
+            ) : (
+                <Selector_
+                    label="Select service"
+                    options={serviceOptions}
+                    value={selectedServiceOption}
+                    onValueChange={(option) => setSelectedService(option.raw)}
+                />
+            )}
             {isServiceLocationLoading ? (
                 <Text style={styles.secondaryText}>Loading services...</Text>
             ) : null}
             {serviceLocationError ? (
                 <Text style={styles.errorText}>{serviceLocationError}</Text>
             ) : null}
+            {visitError ? <Text style={styles.errorText}>{visitError}</Text> : null}
+            {expiredDraft ? <Text style={styles.errorText}>Your saved date has passed. Please choose a new date and time.</Text> : null}
 
-            {isRegistered ? (
+            {isVisitLoading ? (
+                <Text style={styles.secondaryText}>Loading service visit...</Text>
+            ) : isRegistered ? (
                 <Text style={styles.secondaryText}>Visit: {formatDateTime(visitDateTime)}</Text>
-            ) : (
+            ) : !visitError ? (
                 <ServiceDateTimePicker
                     label="Date and time"
                     value={visitDateTime}
-                    onChange={setVisitDateTime}
+                    onChange={handleDateChange}
                     minimumDate={new Date()}
                 />
-            )}
+            ) : null}
 
-            {isRegistered ? (
+            {!isVisitLoading && isRegistered ? (
                 <Button_
                     title="Open Map"
                     onPress={handleOpenMap}
-                    disabled={serviceLocation.length === 0}
+                    disabled={!selectedService}
                     style={styles.submitButton}
                 />
-            ) : (
+            ) : !isVisitLoading ? (
                 <Button_
                     title={isSubmitting ? 'Sending...' : 'Send to service'}
                     onPress={handleSendServiceVisit}
-                    disabled={isSubmitting || isServiceLocationLoading || serviceLocation.length === 0}
+                    disabled={!!visitError || isSubmitting || isServiceLocationLoading || serviceLocation.length === 0}
                     style={styles.submitButton}
                 />
-            )}
+            ) : null}
             </View>
         </View>
     );

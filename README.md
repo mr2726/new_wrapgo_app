@@ -72,6 +72,9 @@ Highlights:
 Latest patch updates:
 - `npm start` now runs Expo with `--dev-client` so local runtime matches native-module setup.
 - Home screen now loads driver profile via `useDriver()` Realtime hook (M20 migration complete).
+- Contract duration is shown in Upcoming; Home and Active show the per-driver start and end only after the assigned vehicle is wrapped. Apply `supabase/migrations/20261222_driver_contract_wrap_start.sql` to record the first `vehicles.wraped = true` transition and associate it with that driver's contract. Existing vehicles already wrapped without a recorded date remain undated until a verified timestamp is backfilled.
+- Driver verification status refreshes when the app returns to the foreground and every 15 seconds while pending; Home also offers **Refresh status**. Apply `supabase/migrations/20261222_enable_driver_realtime.sql` to enable `drivers` in Supabase Realtime.
+- Rejected drivers can retake only the front and back vehicle-registration photos from Home. Both photos are submitted together, move `drivers.status` back to `In Progress`, and show **Go to Home** on success. The database stores the same public document links as initial registration. Apply `supabase/migrations/20261222_resubmit_driver_documents.sql` for this atomic update and `supabase/migrations/20261222_resubmit_driver_documents_fix.sql` if the earlier migration was already deployed; apply `supabase/migrations/20261222_resubmit_driver_document_links.sql` to accept public links on existing installations.
 - Settings and SettingsContent now use `ScrollView` for safer small-screen layout behavior.
 - Personal Information screen was rebuilt as controlled form state with editable inputs, change detection, and conditional Save button.
 - Personal Information now loads from `useDriver()` hook via real-time updates (M20 migration complete).
@@ -145,7 +148,8 @@ Current working tree updates:
 	- removes user files from Storage, releases assigned fleet vehicles, and deletes driver contracts and location history
 	- deletes the driver profile and Auth user via the admin API
 - Home screen quality updates:
-	- renders loading state until both request and user data are available
+	- waits for the driver profile, not optional task or onboarding-preference requests
+	- retries briefly when a new registration profile is not visible yet, listens for profile inserts and updates, and shows a Retry button if no profile is found
 	- shows fallback avatar placeholder when selfie is missing
 	- uses safer optional chaining on user fields
 - Profile screen data fixes:

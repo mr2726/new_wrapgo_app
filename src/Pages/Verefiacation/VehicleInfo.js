@@ -37,7 +37,7 @@ export default function VehicleInfo({collectedData, setCollectedData, validation
             />
             <Input_
                 label="Vehicle Year"
-                value={collectedData.vehicleYear}
+                value={collectedData.vehicleYear == null ? '' : String(collectedData.vehicleYear)}
                 onChangeText={(text) => {
                     setCollectedData({...collectedData, vehicleYear: text});
                 }}

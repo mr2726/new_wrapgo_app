@@ -50,8 +50,8 @@ Deno.serve(async (req) => {
       return json({ error: 'invalid_request', message: 'Service and visit time are required.' }, 400);
     }
     const when = new Date(visitAt);
-    if (Number.isNaN(when.getTime())) {
-      return json({ error: 'invalid_request', message: 'The selected visit time is invalid.' }, 400);
+    if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+      return json({ error: 'invalid_request', message: 'Please select a date and time in the future.' }, 400);
     }
 
     const [{ data: svc, error: serviceError }, { data: driver, error: driverError }] = await Promise.all([

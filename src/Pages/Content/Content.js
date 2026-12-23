@@ -13,6 +13,7 @@ import Profile from './Profile';
 import SettingsContent from './SettingsScreens/SettingsContent';
 import Contracts from './Contracts';
 import Payment from './Payment';
+import RejectedVehicleDocuments from '../Verefiacation/RejectedVehicleDocuments';
 // ----------------------------------------------------------
 
 export default function ContentPage({onLogout, onAccountDeleted}) {
@@ -32,9 +33,10 @@ export default function ContentPage({onLogout, onAccountDeleted}) {
                 )}
                 {localPage === "contracts" && <Contracts setLocalPage={setLocalPage} />}
                 {localPage === "wallet" && <Payment setLocalPage={setLocalPage} />}
+                {localPage === "verification-documents" && <RejectedVehicleDocuments setLocalPage={setLocalPage} />}
             </View>
 
-            {!keyboardVisible && (
+            {!keyboardVisible && localPage !== 'verification-documents' && (
                 <Menu
                     items={[
                         { title: 'Home', img: 'Home', target: "home" },

@@ -18,7 +18,8 @@ export const Button_ = ({title, onPress, style, disabled, loading = false}) => {
   };
 
   return (
-    <Pressable      onPress={handlePress}
+    <Pressable
+      onPress={handlePress}
       disabled={isDisabled}
       style={({pressed}) => [
         {

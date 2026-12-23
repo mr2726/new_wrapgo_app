@@ -1,11 +1,13 @@
 import {View, ScrollView, Text, Image, StyleSheet} from 'react-native';
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {supabase} from "../../components/service/supabase";
+import {supabase} from '../../components/service/supabase';
 import {Feather} from '@expo/vector-icons';
 import {colors} from '../../styles/theme';
-import {contractEnd} from '../../utils/campaign';
+import {contractPeriod, isDriverWrapped} from '../../utils/campaign';
+import {useContractVehicle} from '../../utils/useContractVehicle';
 import {normalizeWeeklyStat} from '../../utils/weeklyStat';
+import {isDriverVerificationPending, isDriverVerificationRejected} from '../../utils/driverStatus';
 import {useDriver} from '../../state/DriverContext';
 
 // COMPONENTS
@@ -24,7 +26,7 @@ import {Button_} from '../../components/ui/buttons';
 // ----------------------------------------------------------
 
 // SERVICES
-import {getUserDataById, getTasks, getCampaignById, getSignedContracts} from '../../components/service/service';
+import {getTasks, getCampaignById, getSignedContracts} from '../../components/service/service';
 // ----------------------------------------------------------
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -44,20 +46,6 @@ const formatTaskMetric = (value, fieldName) => {
     return String(numericValue.toFixed(1));
 };
 
-const parseCampaignDuration = (duration) => {
-    const durationText = String(duration || '').trim().toLowerCase();
-    const match = durationText.match(/^(\d+)\s*([dwmy])$/i);
-
-    if (!match) {
-        return null;
-    }
-
-    return {
-        amount: Number(match[1]),
-        unit: match[2].toLowerCase(),
-    };
-};
-
 const formatDateLabel = (dateValue) => {
     if (!(dateValue instanceof Date) || Number.isNaN(dateValue.getTime())) {
         return '-';
@@ -67,21 +55,20 @@ const formatDateLabel = (dateValue) => {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
+        timeZone: 'UTC',
     }).format(dateValue);
 };
 
-const buildContractTaskProgress = (campaign) => {
-    const createdAtDate = new Date(campaign?.created_at || '');
+const buildContractTaskProgress = (campaign, driver, signedContract, vehicle) => {
+    const {start: startDate, end: endDate} = contractPeriod(campaign?.duration, driver, campaign?.id, signedContract, vehicle);
 
-    if (Number.isNaN(createdAtDate.getTime())) {
+    if (!startDate) {
         return {
             value: 0,
-            description: 'Campaign period is not available',
+            description: 'Starts when your vehicle is wrapped; start date not recorded yet',
             rightText: '0%',
         };
     }
-
-    const endDate = contractEnd(createdAtDate, campaign?.duration);
 
     if (!endDate || Number.isNaN(endDate.getTime())) {
         return {
@@ -92,7 +79,7 @@ const buildContractTaskProgress = (campaign) => {
     }
 
     const nowTime = Date.now();
-    const startTime = createdAtDate.getTime();
+    const startTime = startDate.getTime();
     const endTime = endDate.getTime();
     const totalMs = Math.max(1, endTime - startTime);
     const elapsedMs = Math.max(0, nowTime - startTime);
@@ -101,20 +88,21 @@ const buildContractTaskProgress = (campaign) => {
 
     return {
         value: progressPercent,
-        description: `${formatDateLabel(createdAtDate)} - ${formatDateLabel(endDate)}`,
+        description: `${formatDateLabel(startDate)} - ${formatDateLabel(endDate)}`,
         rightText: nowTime >= endTime ? 'Completed' : `${daysLeft}d left`,
     };
 };
 
 export default function Home({setLocalPage, onSessionExpired}) {
     const [showHowItWorks, setShowHowItWorks] = React.useState(false);
-    const [loading, setLoading] = React.useState(true);
-    const [loadError, setLoadError] = React.useState(null);
-    const [retryToken, setRetryToken] = React.useState(0);
     const [tasks, setTasks] = React.useState(null);
     const [campaign, setCampaign] = React.useState(null);
-    const [signedContractStatus, setSignedContractStatus] = React.useState(null);
-    const {driver: userData, refresh: refreshDriver, loadError: driverLoadError} = useDriver();
+    const [signedContract, setSignedContract] = React.useState(null);
+    const {driver: userData, refresh: refreshDriver, loading: driverLoading, loadError: driverLoadError} = useDriver();
+    const vehicle = useContractVehicle(userData);
+    const verificationPending = isDriverVerificationPending(userData?.status);
+    const verificationRejected = isDriverVerificationRejected(userData?.status);
+    const verificationBlocked = verificationPending || verificationRejected;
 
     const mapCoordinate = React.useMemo(() => {
         const latitude = Number(userData?.lat);
@@ -177,134 +165,132 @@ export default function Home({setLocalPage, onSessionExpired}) {
             };
         }
 
-        return buildContractTaskProgress(campaign);
-    }, [campaign]);
+        const matchingContract = signedContract?.contract_id == null || String(signedContract.contract_id) === String(campaign.id)
+            ? signedContract : null;
+        return buildContractTaskProgress(campaign, userData, matchingContract, vehicle);
+    }, [campaign, userData?.active_contract_id, signedContract, vehicle?.wraped, vehicle?.wraped_at]);
 
     const normalizedSignedContractStatus = React.useMemo(
-        () => String(signedContractStatus || '').trim().toLowerCase(),
-        [signedContractStatus]
+        () => String(signedContract?.status || '').trim().toLowerCase(),
+        [signedContract?.status]
     );
 
     const hasAnySignedContract = normalizedSignedContractStatus !== '';
 
     const hasActiveSignedContract =
-        userData?.active_contract_id != null && normalizedSignedContractStatus === 'active';
+        userData?.active_contract_id != null && (normalizedSignedContractStatus === 'active' || isDriverWrapped(vehicle));
 
     React.useEffect(() => {
+        let active = true;
         const loadActiveCampaign = async () => {
             if (!hasActiveSignedContract) {
                 setCampaign(null);
                 return;
             }
 
+            setCampaign(null);
             try {
                 const campaignData = await getCampaignById(userData?.active_contract_id);
-                setCampaign(campaignData);
+                if (active) setCampaign(campaignData);
             } catch (campaignError) {
                 console.log('[Campaign] fetch failed:', campaignError?.message || campaignError);
-                setCampaign(null);
+                if (active) setCampaign(null);
             }
         };
 
         loadActiveCampaign();
+        return () => { active = false; };
     }, [hasActiveSignedContract, userData?.active_contract_id]);
 
     React.useEffect(() => {
-        const initialize = async () => {
+        const loadPreferences = async () => {
             try {
-                setLoadError(null);
-                
-                // If driver context has an error, propagate it
-                if (driverLoadError) {
-                    setLoadError(driverLoadError);
-                    setLoading(false);
-                    return;
-                }
-
                 const completed = await AsyncStorage.getItem(
                     'howItWorksCompleted'
                 );
-
                 setShowHowItWorks(completed !== 'true');
-
-                const {
-                    data: { user },
-                    error: authError,
-                } = await supabase.auth.getUser();
-
-                if (authError || !user) {
-                    console.log('[Home] no authenticated session, redirecting to sign-in:', authError?.message || 'no user');
-                    if (typeof onSessionExpired === 'function') {
-                        onSessionExpired();
-                    }
-                    return;
-                }
-
-                try {
-                    const tasks = await getTasks();
-                    setTasks(tasks);
-                    if (tasks.length === 0) {
-                        console.log(
-                            '[Tasks] empty result. Check Supabase RLS and task assignment fields (user_id/userid/driver_email/email/fleet/carid).'
-                        );
-                    }
-                } catch (tasksError) {
-                    console.log('[Tasks] fetch failed:', tasksError?.message || tasksError);
-                }
             } catch (error) {
-                console.log(error);
-                setLoadError(error?.message || 'Failed to load your driver data.');
-            } finally {
-                setLoading(false);
+                console.log('[Home] Could not load onboarding preference:', error?.message || error);
             }
         };
 
-        initialize();
-    }, [retryToken, driverLoadError]);
+        const loadTasks = async () => {
+            try {
+                const tasks = await getTasks();
+                setTasks(tasks);
+                if (tasks.length === 0) {
+                    console.log(
+                        '[Tasks] empty result. Check Supabase RLS and task assignment fields (user_id/userid/driver_email/email/fleet/carid).'
+                    );
+                }
+            } catch (tasksError) {
+                console.log('[Tasks] fetch failed:', tasksError?.message || tasksError);
+            }
+        };
+
+        const checkSession = async () => {
+            try {
+                const {data, error} = await supabase.auth.getUser();
+                if (error) {
+                    if (error.name === 'AuthSessionMissingError' || error.status === 401) {
+                        onSessionExpired?.();
+                    } else {
+                        console.log('[Home] Could not verify session:', error.message || error);
+                    }
+                } else if (!data?.user) {
+                    onSessionExpired?.();
+                }
+            } catch (error) {
+                console.log('[Home] Could not verify session:', error?.message || error);
+            }
+        };
+
+        loadPreferences();
+        loadTasks();
+        checkSession();
+    }, [onSessionExpired]);
 
     // Load signed contracts when userData becomes available
     React.useEffect(() => {
         if (!userData?.email) return;
         
+        let active = true;
+        setSignedContract(null);
         const loadContracts = async () => {
             try {
                 const signedContracts = await getSignedContracts({email: userData?.email});
-                const activeSignedContract = (signedContracts || []).find(
-                    (row) => String(row?.status || '').trim().toLowerCase() === 'active'
-                );
-
-                if (activeSignedContract) {
-                    setSignedContractStatus(activeSignedContract.status);
-                } else {
-                    const latestStatus = signedContracts?.[0]?.status || null;
-                    setSignedContractStatus(latestStatus);
-                }
+                const rows = signedContracts || [];
+                const current = rows.find((row) => userData?.active_contract_id != null
+                    && String(row?.contract_id) === String(userData.active_contract_id))
+                    || rows.find((row) => String(row?.status || '').trim().toLowerCase() === 'active')
+                    || rows[0] || null;
+                if (active) setSignedContract(current);
             } catch (signedContractError) {
                 console.log('[Signed contracts] fetch failed:', signedContractError?.message || signedContractError);
-                setSignedContractStatus(null);
+                if (active) setSignedContract(null);
             }
         };
         
         loadContracts();
-    }, [userData?.email]);
+        return () => { active = false; };
+    }, [userData?.email, userData?.active_contract_id, vehicle?.wraped, vehicle?.wraped_at]);
 
-    if (loadError) {
+    if (!userData && (driverLoadError || !driverLoading)) {
+        const hasDriverSession = typeof refreshDriver === 'function';
         return (
             <View style={styles.errorScreen}>
-                <Text style={styles.errorText}>{loadError}</Text>
-                <Button_ title="Retry" onPress={async () => {
-                    setLoading(true);
-                    setLoadError(null);
-                    setRetryToken((token) => token + 1);
-                    if (typeof refreshDriver === 'function') {
-                        await refreshDriver();
-                    }
-                }} />
+                <Text style={styles.errorText}>{driverLoadError || (hasDriverSession
+                    ? 'Your driver profile is not available yet. Please retry.'
+                    : 'Please sign in again to load your driver profile.')}</Text>
+                <Button_
+                    title={hasDriverSession ? 'Retry' : 'Sign In'}
+                    onPress={hasDriverSession ? refreshDriver : onSessionExpired}
+                />
             </View>
         );
     }
 
-    if (loading || !userData) {
+    if (!userData && driverLoading) {
         return <Loading />;
     }
     const text = 'Your Profile in Review, Please wait\nfor the verification process to complete.';
@@ -323,8 +309,16 @@ export default function Home({setLocalPage, onSessionExpired}) {
                 </View>
             </View>
             <Week />
+            {driverLoadError && (
+                <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
+                    <Text style={styles.infoText}>{driverLoadError}</Text>
+                    {!verificationPending && typeof refreshDriver === 'function' && (
+                        <Button_ title="Retry" onPress={refreshDriver} />
+                    )}
+                </View>
+            )}
             {
-                userData?.status === 'In Progress' && (
+                verificationPending && (
                     <StatusBar_ 
                         style={{ marginTop: 25 }}
                         title="Verification Needed"
@@ -335,8 +329,19 @@ export default function Home({setLocalPage, onSessionExpired}) {
                     />
                 )
             }
+            {verificationRejected && (
+                <StatusBar_
+                    style={{marginTop: 25, height: 70}}
+                    title="Verification Rejected"
+                    description="Your verification was rejected. Tap to retake your document photos."
+                    icon="alert-triangle"
+                    actionIcon="chevron-right"
+                    color="#DC362E"
+                    onPress={() => setLocalPage('verification-documents')}
+                />
+            )}
 
-            {(userData?.status !== 'In Progress' && hasActiveSignedContract) && (
+            {(!verificationBlocked && hasActiveSignedContract) && (
                 <>
                     {/* <Map coordinate={mapCoordinate} /> */}
 
@@ -366,20 +371,23 @@ export default function Home({setLocalPage, onSessionExpired}) {
                 </>
             )}
 
-            {userData?.status === 'In Progress' && (
-                <View style={{display: 'flex', alignItems: 'center', marginTop: 20}}>
+            {verificationPending && (
+                <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
                     <Text style={styles.infoText}>Your Profile under Verification. It can take up to 48 hours.</Text>
+                    {typeof refreshDriver === 'function' && (
+                        <Button_ title="Refresh status" onPress={refreshDriver} loading={driverLoading} />
+                    )}
                 </View>
             )}
 
-            {userData?.status !== 'In Progress' && hasAnySignedContract && !hasActiveSignedContract && (
+            {!verificationBlocked && hasAnySignedContract && !hasActiveSignedContract && !isDriverWrapped(vehicle) && (
                 <View style={{alignItems: 'center', marginTop: 20, gap: 12}}>
                     <Text style={styles.infoText}>Your contract is waiting for the wrap. Book a service visit to continue.</Text>
                     <Button_ title="Open Contracts" onPress={() => setLocalPage('contracts')} />
                 </View>
             )}
 
-            {!hasAnySignedContract && (
+            {!verificationRejected && !hasAnySignedContract && (
                 <View style={{display: 'flex', alignItems: 'center', marginTop: 20}}>
                     <Text style={styles.infoText}>You don't have a contract yet. Please contact your fleet manager.</Text>
                 </View>

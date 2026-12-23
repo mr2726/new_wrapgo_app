@@ -1,26 +1,8 @@
 import React from 'react';
-import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Alert, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {colors, typography} from '../../styles/theme';
-
-const mergeDateAndTime = (baseDate, valueDate) => {
-    const nextDate = new Date(baseDate);
-    nextDate.setHours(valueDate.getHours());
-    nextDate.setMinutes(valueDate.getMinutes());
-    nextDate.setSeconds(0);
-    nextDate.setMilliseconds(0);
-    return nextDate;
-};
-
-const mergeTimeIntoDate = (baseDate, valueDate) => {
-    const nextDate = new Date(baseDate);
-    nextDate.setFullYear(valueDate.getFullYear());
-    nextDate.setMonth(valueDate.getMonth());
-    nextDate.setDate(valueDate.getDate());
-    nextDate.setSeconds(0);
-    nextDate.setMilliseconds(0);
-    return nextDate;
-};
+import {isFutureVisit, mergeVisitDate, mergeVisitTime} from '../../utils/serviceVisitTime';
 
 const formatDate = (value) => {
     const day = String(value.getDate()).padStart(2, '0');
@@ -42,12 +24,20 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
     const safeValue = value instanceof Date && !Number.isNaN(value.getTime()) ? value : new Date();
     const [activePicker, setActivePicker] = React.useState(null);
 
+    const applySelection = (date) => {
+        if (!isFutureVisit(date)) {
+            Alert.alert('Invalid visit time', 'Please select a date and time in the future.');
+            return;
+        }
+        onChange?.(date);
+    };
+
     const handleIOSDateChange = (_, selectedDate) => {
         if (!selectedDate) {
             return;
         }
 
-        onChange?.(mergeTimeIntoDate(safeValue, selectedDate));
+        applySelection(mergeVisitDate(safeValue, selectedDate));
     };
 
     const handleIOSTimeChange = (_, selectedDate) => {
@@ -55,7 +45,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
             return;
         }
 
-        onChange?.(mergeDateAndTime(safeValue, selectedDate));
+        applySelection(mergeVisitTime(safeValue, selectedDate));
     };
 
     const handleAndroidDateChange = (event, selectedDate) => {
@@ -65,7 +55,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
             return;
         }
 
-        onChange?.(mergeTimeIntoDate(safeValue, selectedDate));
+        applySelection(mergeVisitDate(safeValue, selectedDate));
     };
 
     const handleAndroidTimeChange = (event, selectedDate) => {
@@ -75,7 +65,7 @@ export const ServiceDateTimePicker = ({label, value, onChange, minimumDate}) => 
             return;
         }
 
-        onChange?.(mergeDateAndTime(safeValue, selectedDate));
+        applySelection(mergeVisitTime(safeValue, selectedDate));
     };
 
     return (

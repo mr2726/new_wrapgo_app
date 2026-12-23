@@ -48,10 +48,10 @@ export default function Content({isLogined}) {
 
     return (
         <View style={[styles.screen, {
-            paddingTop: insets.top,
+            paddingTop: page === 'onboarding' ? 0 : insets.top,
             paddingBottom: insets.bottom,
-            paddingLeft: insets.left + 16,
-            paddingRight: insets.right + 16,
+            paddingLeft: page === 'onboarding' ? 0 : insets.left + 16,
+            paddingRight: page === 'onboarding' ? 0 : insets.right + 16,
         }]}>
             {page === "onboarding" && <OnboardingContent setPage={setPage} />}
             {page === "signupandsignin" && (
