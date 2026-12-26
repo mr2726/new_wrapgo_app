@@ -2,7 +2,7 @@
   "expo": {
     "name": "WrapGo",
     "slug": "wrapgo_application",
-    "version": "1.1.2",
+    "version": "1.2.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -33,12 +33,12 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
       ],
       "package": "com.wrapgo.app",
-      "versionCode": 7
+      "versionCode": 9
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -52,10 +52,11 @@
           "locationAlwaysAndWhenInUsePermission": "Allow WrapGo to access your location all the time so driver trips continue when the app is minimized, locked, or reopened later.",
           "locationAlwaysPermission": "Allow WrapGo to access your location all the time so driver trips continue in the background.",
           "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
         }
       ],
+      "./plugins/withAndroidLocationForeground",
       [
         "expo-image-picker",
         {

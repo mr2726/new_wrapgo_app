@@ -1,4 +1,5 @@
 import {getLanguage, getLocale, t} from '../../i18n/translate';
+import {useLanguage} from '../../i18n';
 import {View, ScrollView, Image, StyleSheet} from 'react-native';
 import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
@@ -32,6 +33,11 @@ import {getTasks, getCampaignById, getSignedContracts} from '../../components/se
 // ----------------------------------------------------------
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+const getTaskTitle = (task, language) => {
+    const localizedName = language === 'ru' ? task?.task_name_ru : language === 'hy' ? task?.task_name_hy : null;
+    return typeof localizedName === 'string' && localizedName.trim() ? localizedName : t(task?.task_name);
+};
 
 const formatTaskMetric = (value, fieldName) => {
     const numericValue = Number(value) || 0;
@@ -100,25 +106,12 @@ export default function Home({setLocalPage, onSessionExpired}) {
     const [tasks, setTasks] = React.useState(null);
     const [campaign, setCampaign] = React.useState(null);
     const [signedContract, setSignedContract] = React.useState(null);
+    const {language} = useLanguage();
     const {driver: userData, refresh: refreshDriver, loading: driverLoading, loadError: driverLoadError} = useDriver();
     const vehicle = useContractVehicle(userData);
     const verificationPending = isDriverVerificationPending(userData?.status);
     const verificationRejected = isDriverVerificationRejected(userData?.status);
     const verificationBlocked = verificationPending || verificationRejected;
-
-    const mapCoordinate = React.useMemo(() => {
-        const latitude = Number(userData?.lat);
-        const longitude = Number(userData?.lan);
-
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-            return null;
-        }
-
-        return {
-            latitude,
-            longitude,
-        };
-    }, [userData?.lat, userData?.lan]);
 
     const resolvedTasks = React.useMemo(() => {
         if (!Array.isArray(tasks) || !userData) {
@@ -345,8 +338,6 @@ export default function Home({setLocalPage, onSessionExpired}) {
 
             {(!verificationBlocked && hasActiveSignedContract) && (
                 <>
-                    {/* <Map coordinate={mapCoordinate} /> */}
-
                     <View>
                         <Text style={styles.sectionTitle}>{t("Contract Forecast")}</Text>
                         <StatsInfo 
@@ -362,7 +353,8 @@ export default function Home({setLocalPage, onSessionExpired}) {
                             {resolvedTasks.map((task) => (
                                 <StatsInfo 
                                     key={task.id}
-                                    title={t(task.task_name)}
+                                    title={getTaskTitle(task, language)}
+                                    translateTitle={false}
                                     value={task.progressPercent}
                                     description={`${task.leftLabel}`}
                                     rightText={task.rightText}

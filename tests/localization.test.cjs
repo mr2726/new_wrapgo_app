@@ -179,6 +179,7 @@ test('settings displays the selected language and invokes the Russian choice', a
         '../../../components/ui/LocalizedText': {Text: 'Text'},
         '../../../components/ui/settingsButton': {SettingsButton: 'SettingsButton'},
         '../../../components/ui/topControl': {TopControl: 'TopControl'},
+        '../../../components/screens/LiveTracking': 'LiveTracking',
         '../../../components/service/service': {logout: () => {}},
         '../../../i18n': {useLanguage: () => ({
             language, changeLanguage: async (next) => { selected = next; language = next; i18n.setLanguage(next); },
@@ -220,6 +221,7 @@ test('logout preserves the selected language while clearing account data', async
             clear: async () => storage.clear(),
         },
         'expo-location': {hasStartedLocationUpdatesAsync: async () => false},
+        'react-native': {Platform: {OS: 'ios'}},
         'expo-image-manipulator': {},
         './location/weeklyStats': {},
         './location/constants': {},

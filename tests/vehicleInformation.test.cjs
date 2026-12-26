@@ -51,11 +51,52 @@ const find = (node, predicate) => {
     return null;
 };
 const native = {
-    View: 'View', Text: 'Text', ScrollView: 'ScrollView',
+    View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable',
     StyleSheet: {create: (value) => value},
 };
 const theme = {colors: {}, spacing: {}, typography: {}};
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test('settings buttons align titles and subtitles and reserve space for both icons', () => {
+    const Button = load('src/components/ui/settingsButton.jsx', {
+        react: makeReact(), 'react-native': native, '../../styles/theme': {...theme, radius: {pill: 55}},
+        '@expo/vector-icons': {Feather: 'Feather', MaterialCommunityIcons: 'MaterialCommunityIcons'},
+    }, 'SettingsButton');
+    const onPress = () => {};
+    const style = {marginTop: 10};
+    const tree = Button({title: 'Vehicle information', subtitle: 'Details', icon: 'car', onPress, style});
+    assert.equal(tree.type, 'Pressable');
+    assert.equal(tree.props.onPress, onPress);
+    assert.equal(tree.props.style[0].minHeight, 46);
+    assert.equal(tree.props.style[0].height, undefined);
+    assert.equal(tree.props.style[0].alignItems, 'center');
+    assert.equal(tree.props.style[1], style);
+    const left = tree.children[0];
+    assert.equal(left.props.style.flex, 1);
+    assert.equal(left.props.style.minWidth, 0);
+    assert.equal(left.props.style.alignItems, 'center');
+    assert.equal(left.children[0].type, 'MaterialCommunityIcons');
+    assert.equal(left.children[0].props.name, 'car-outline');
+    assert.equal(left.children[0].props.style.flexShrink, 0);
+    const text = left.children[1];
+    assert.equal(text.props.style.alignItems, 'flex-start');
+    assert.equal(text.props.style.justifyContent, 'center');
+    assert.equal(text.props.style.flex, 1);
+    assert.equal(text.children[0].props.style.textAlign, 'left');
+    assert.equal(text.children[1].props.style.textAlign, 'left');
+    assert.equal(text.children[0].props.style.maxWidth, '100%');
+    assert.equal(text.children[1].props.style.maxWidth, '100%');
+    assert.equal(tree.children[1].props.name, 'arrow-right');
+    assert.equal(tree.children[1].props.style.flexShrink, 0);
+
+    const single = Button({title: 'Personal information', icon: 'user'}).children[0];
+    assert.equal(single.children[0].type, 'Feather');
+    assert.equal(single.children[0].props.name, 'user');
+    assert.equal(single.children[1].children[1], null);
+    assert.equal(Button({title: 'Settings'}).children[0].children[0].props.name, 'settings');
+    const settings = fs.readFileSync(path.join(__dirname, '..', 'src/Pages/Content/SettingsScreens/Settings.jsx'), 'utf8');
+    assert.match(settings, /title: t\("Vehicle information"\),\s*icon\s*:\s*"car"/);
+});
 
 test('assigned vehicle lookup requests the plate for the authenticated driver', async () => {
     const calls = [];

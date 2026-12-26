@@ -11,9 +11,6 @@ import {uploadDriverLocationUpdatesV3} from '../service';
 import {supabase} from '../supabase';
 
 let queueLock = Promise.resolve();
-let lastFlushAt = 0;
-const FLUSH_INTERVAL_MS = 60000;
-const FLUSH_QUEUE_SIZE = 40;
 
 const withQueueLock = (operation) => {
     const result = queueLock.then(operation);
@@ -61,7 +58,7 @@ const normalizeLocationUpdate = (location) => {
         speed: coords.speed ?? null,
         timestamp: Number.isFinite(timestamp) && timestamp > 0 ? timestamp : Date.now(),
         mocked: location?.mocked ?? false,
-        source: 'expo-location-task',
+        source: location?.source || 'expo-location-task',
     };
 };
 
@@ -88,7 +85,7 @@ export const clearLocationQueue = () => withQueueLock(async () => {
 
 export const enqueueLocationUpdates = async (updates) => {
     if (!Array.isArray(updates) || updates.length === 0) {
-        return;
+        return true;
     }
 
     const driverId = await getDriverId().catch(async (error) => {
@@ -97,16 +94,23 @@ export const enqueueLocationUpdates = async (updates) => {
         return storedDriverId;
     }) || await AsyncStorage.getItem(LOCATION_DRIVER_STORAGE_KEY);
     if (!driverId) {
-        console.warn('Location update ignored: no authenticated tracking owner is available.');
-        return;
+        console.warn('Location update not queued: no authenticated tracking owner is available.');
+        return false;
     }
 
     return withQueueLock(async () => {
         const queuedUpdates = await readQueuedLocationUpdates();
         const stampedUpdates = updates.map((update) => ({...update, driver_id: driverId}));
-        const nextQueue = [...queuedUpdates, ...stampedUpdates].slice(-MAX_QUEUED_LOCATION_UPDATES);
+        const unique = new Map();
+        for (const update of [...queuedUpdates, ...stampedUpdates]) {
+            const key = JSON.stringify([update.driver_id, update.timestamp]);
+            unique.delete(key);
+            unique.set(key, update);
+        }
+        const nextQueue = [...unique.values()].slice(-MAX_QUEUED_LOCATION_UPDATES);
 
         await writeQueuedLocationUpdates(nextQueue);
+        return true;
     });
 };
 
@@ -149,19 +153,16 @@ export const persistLocationBatch = async (locations) => {
         .filter(Boolean);
 
     if (normalizedUpdates.length === 0) {
-        return;
+        return true;
     }
 
-    await enqueueLocationUpdates(normalizedUpdates);
+    const enqueued = await enqueueLocationUpdates(normalizedUpdates);
+    if (!enqueued) return false;
 
     try {
-        const queued = await readQueuedLocationUpdates();
-        if (Date.now() - lastFlushAt < FLUSH_INTERVAL_MS && queued.length < FLUSH_QUEUE_SIZE) {
-            return;
-        }
-        lastFlushAt = Date.now();
         await flushLocationQueue();
     } catch (error) {
         console.warn('Location queue flush failed, updates remain queued:', error);
     }
+    return true;
 };

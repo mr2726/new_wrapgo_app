@@ -116,10 +116,13 @@ const cacheLatestDriverLocation = async (latitude, longitude, timestamp) => {
 
 const stopBackgroundLocationTracking = async () => {
     try {
-        const trackingStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
-
-        if (trackingStarted) {
-            await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+        if (require('react-native').Platform.OS === 'android') {
+            const {default: getAndroidTracking} = require('./location/native');
+            getAndroidTracking()?.stopTracking(false);
+            getAndroidTracking()?.clearLocations();
+        } else {
+            const trackingStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+            if (trackingStarted) await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
         }
     } catch (error) {
         console.warn('Failed to stop background location tracking:', error);
@@ -913,7 +916,7 @@ export async function uploadDriverLocationUpdatesV3(locationUpdates) {
 export const getTasks = async () => {
     const {data, error} = await supabase
         .from('tasks')
-        .select('id, created_at, task_name, task_target, task_value_column_name')
+        .select('id, created_at, task_name, task_name_ru, task_name_hy, task_target, task_value_column_name')
         .order('created_at', {ascending: false});
 
     if (error) {

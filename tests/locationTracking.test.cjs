@@ -74,8 +74,9 @@ test('a failed upload rejects and a later flush retries instead of hanging', asy
 
 test('offline and missing sessions keep points queued for a later retry', async () => {
     const {api, calls, storage, state} = setup({online: false});
-    await api.persistLocationBatch([point(1000)]);
+    assert.equal(await api.persistLocationBatch([point(1000)]), true);
     assert.equal(await api.flushLocationQueue(), false);
+    assert.equal(calls.length, 0);
     state.online = true;
     state.session = null;
     await assert.rejects(api.flushLocationQueue(), /authenticated driver session/);
@@ -83,6 +84,43 @@ test('offline and missing sessions keep points queued for a later retry', async 
     assert.equal(calls.length, 0);
     state.session = 'driver';
     assert.equal(await api.flushLocationQueue(), true);
+    assert.equal(calls.length, 1);
+});
+
+test('each GPS batch uploads immediately without waiting for a minute or 40 points', async () => {
+    const {api, calls, storage} = setup();
+    assert.equal(await api.persistLocationBatch([point(1000)]), true);
+    assert.equal(await api.persistLocationBatch([point(2000)]), true);
+    assert.deepEqual(calls.map((batch) => Array.from(batch, (item) => item.timestamp)), [[1000], [2000]]);
+    assert.equal(queued(storage).length, 0);
+});
+
+test('a failed batch stays queued and is retried by the next GPS batch', async () => {
+    let fail = true;
+    const {api, calls, storage} = setup({upload: async () => {
+        if (fail) throw new Error('network failure');
+    }});
+    assert.equal(await api.persistLocationBatch([point(1000)]), true);
+    assert.equal(queued(storage).length, 1);
+    fail = false;
+    assert.equal(await api.persistLocationBatch([point(2000)]), true);
+    assert.deepEqual(calls.map((batch) => batch.length), [1, 2]);
+    assert.equal(queued(storage).length, 0);
+});
+
+test('duplicate native delivery does not queue the same point twice', async () => {
+    const {api, storage} = setup({online: false});
+    await api.enqueueLocationUpdates([point(1000)]);
+    await api.enqueueLocationUpdates([point(1000), point(2000)]);
+    assert.deepEqual(queued(storage).map((item) => item.timestamp), [1000, 2000]);
+});
+
+test('a location with no owner is not acknowledged and can be retried after login', async () => {
+    const {api, calls, storage, state} = setup({session: null});
+    assert.equal(await api.persistLocationBatch([point(1000)]), false);
+    assert.equal(queued(storage).length, 0);
+    state.session = 'driver';
+    assert.equal(await api.persistLocationBatch([point(1000)]), true);
     assert.equal(calls.length, 1);
 });
 
@@ -153,4 +191,15 @@ test('the upload path sends all GPS points to the database RPC', async () => {
     assert.equal((await api.uploadDriverLocationUpdatesV3(points)).uploaded, 2);
     assert.equal(calls[0][0], 'ingest_location_batch');
     assert.equal(calls[0][1].points, points);
+});
+
+test('the database mirrors each accepted GPS point to the latest driver location and backfills existing data', () => {
+    const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase/migrations/20261226_sync_driver_location_updates.sql'), 'utf8');
+    assert.match(migration, /create table if not exists public\.driver_location_updates/);
+    assert.match(migration, /after insert on public\.driver_location_points/);
+    assert.match(migration, /where l\.user_id = point\.user_id/);
+    assert.match(migration, /where id = latest_id and recorded_at < point\.recorded_at/);
+    assert.match(migration, /insert into public\.driver_location_updates/);
+    assert.match(migration, /order by user_id, recorded_at desc/);
+    assert.match(migration, /perform public\.sync_driver_location_update\(point\)/);
 });

@@ -1,9 +1,10 @@
 import * as TaskManager from 'expo-task-manager';
+import {Platform} from 'react-native';
 
 import {LOCATION_TASK_NAME} from './constants';
 import {persistLocationBatch} from './sync';
 
-if (!TaskManager.isTaskDefined(LOCATION_TASK_NAME)) {
+if (Platform.OS !== 'android' && !TaskManager.isTaskDefined(LOCATION_TASK_NAME)) {
     TaskManager.defineTask(LOCATION_TASK_NAME, async ({data, error}) => {
         if (error) {
             console.warn('Background location task error:', error);

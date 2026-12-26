@@ -16,10 +16,10 @@ const load = (file, mocks, globals = {}) => {
         module, exports: module.exports, console: {log() {}, warn() {}, error() {}}, Date,
         ...globals,
         require: (name) => {
+            if (name in mocks) return mocks[name];
             const localized = require('./localizationMock.cjs')(name, mocks);
             if (localized) return localized;
-            if (!(name in mocks)) throw new Error(`Unexpected dependency: ${name}`);
-            return mocks[name];
+            throw new Error(`Unexpected dependency: ${name}`);
         },
     });
     return module.exports;
@@ -93,7 +93,7 @@ const renderer = () => {
 const find = (node, predicate) => {
     if (!node || typeof node !== 'object') return null;
     if (predicate(node)) return node;
-    for (const child of node.children || []) {
+    for (const child of (Array.isArray(node) ? node : node.children || [])) {
         const found = find(child, predicate);
         if (found) return found;
     }
@@ -164,6 +164,7 @@ const home = (driver, overrides = {}) => {
     const native = {View: 'View', ScrollView: 'ScrollView', Text: 'Text', Image: 'Image', StyleSheet: {create: (value) => value}};
     const Home = load('src/Pages/Content/Home.js', {
         react: ui.React, 'react-native': native,
+        '../../i18n': {useLanguage: () => ({language: 'en'})},
         '@react-native-async-storage/async-storage': {getItem: () => new Promise(() => {})},
         '../../components/service/supabase': {supabase: {auth: {getUser: async () => ({data: {user: {id: 'driver-1'}}, error: null})}}},
         '@expo/vector-icons': {Feather: 'Feather'}, '../../styles/theme': {colors: {}},
@@ -417,4 +418,79 @@ test('Home Contract Task uses the driver wrap date rather than the campaign date
     vehicle.wraped = false;
     h.ui.mount(h.Home, {});
     assert.match(find(h.ui.tree(), (node) => node.type === 'StatsInfo' && node.props.title === 'Contract Task').props.description, /start date not recorded yet/);
+});
+
+test('bonus task titles use the selected database translation and preserve fallbacks and progress', async () => {
+    let language = 'ru';
+    let taskLoads = 0;
+    const tasks = [
+        {id: 1, task_name: 'Distance Task', task_name_ru: 'Дистанционное задание', task_name_hy: 'Հեռավորության առաջադրանք', task_target: 200, task_value_column_name: 'current_week_distance'},
+        {id: 2, task_name: 'Hours Task', task_name_ru: '   ', task_name_hy: 'Ժամերի առաջադրանք', task_target: 25, task_value_column_name: 'current_week_hourse'},
+        {id: 3, task_name: 'Fallback Task', task_name_ru: null, task_name_hy: '', task_target: 10, task_value_column_name: 'current_week_distance'},
+    ];
+    const driver = {driver: {email: 'driver', active_contract_id: 7, current_week_distance: 50, current_week_hourse: 5}, loading: false, loadError: null};
+    const h = home(driver, {
+        '../../i18n': {useLanguage: () => ({language})},
+        '../../components/service/service': {
+            getTasks: async () => { taskLoads++; return tasks; },
+            getCampaignById: async () => null,
+            getSignedContracts: async () => [{contract_id: 7, status: 'active'}],
+        },
+    });
+    h.ui.mount(h.Home, {});
+    await flush();
+    const stats = () => find(h.ui.tree(), (node) => node.type === 'StatsInfo' && node.props.title === 'Дистанционное задание')
+        || find(h.ui.tree(), (node) => node.type === 'StatsInfo' && node.props.title === 'Հեռավորության առաջադրանք')
+        || find(h.ui.tree(), (node) => node.type === 'StatsInfo' && node.props.title === 'Distance Task');
+    const byTitle = (title) => find(h.ui.tree(), (node) => node.type === 'StatsInfo' && node.props.title === title);
+    assert.equal(stats().props.title, 'Дистанционное задание');
+    assert.equal(stats().props.value, 25);
+    assert.equal(stats().props.description, '50.0 km / 200.0 km');
+    assert.equal(stats().props.rightText, '25%');
+    assert.equal(stats().props.translateTitle, false);
+    assert.equal(byTitle('Hours Task').props.translateTitle, false);
+    assert.ok(byTitle('Fallback Task'));
+    language = 'hy';
+    h.ui.mount(h.Home, {});
+    assert.equal(stats().props.title, 'Հեռավորության առաջադրանք');
+    assert.equal(byTitle('Ժամերի առաջադրանք').props.value, 20);
+    assert.ok(byTitle('Fallback Task'));
+    language = 'en';
+    h.ui.mount(h.Home, {});
+    assert.equal(stats().props.title, 'Distance Task');
+    assert.ok(byTitle('Hours Task'));
+    assert.equal(taskLoads, 1);
+});
+
+test('task query requests both localized names and keeps the current task data and ordering', async () => {
+    const calls = [];
+    const rows = [{id: 1, task_name: 'Distance Task', task_name_ru: 'Дистанционное задание', task_name_hy: 'Հեռավորության առաջադրանք'}];
+    const query = {
+        select: (columns) => { calls.push(columns); return query; },
+        order: async (field, options) => { calls.push([field, options]); return {data: rows, error: null}; },
+    };
+    const service = load('src/components/service/service.js', {
+        './supabase': {supabase: {from: (table) => { calls.push(table); return query; }}},
+        '@react-native-async-storage/async-storage': {},
+        'expo-location': {}, 'expo-image-manipulator': {},
+        './location/weeklyStats': {}, './location/constants': {}, '../../utils/driverStatus': {},
+    });
+    assert.deepEqual(await service.getTasks(), rows);
+    assert.equal(calls[0], 'tasks');
+    assert.deepEqual(calls[1].split(', '), ['id', 'created_at', 'task_name', 'task_name_ru', 'task_name_hy', 'task_target', 'task_value_column_name']);
+    assert.equal(calls[2][0], 'created_at');
+    assert.equal(calls[2][1].ascending, false);
+});
+
+test('StatsInfo preserves database titles verbatim when requested and still translates by default', () => {
+    const native = {View: 'View', StyleSheet: {create: (value) => value}};
+    const translations = {Contract: 'Translated contract', 'Дистанционное задание': 'Should not be translated'};
+    const {StatsInfo} = load('src/components/ui/StatsInfo.jsx', {
+        react: {createElement: (type, props, ...children) => ({type, props: props || {}, children})},
+        'react-native': native,
+        '../../styles/theme': {colors: {}, radius: {}, spacing: {}, typography: {}},
+        '../../i18n/translate': {t: (key) => translations[key] || key},
+    });
+    assert.equal(StatsInfo({title: 'Contract'}).children[0].children[0], 'Translated contract');
+    assert.equal(StatsInfo({title: 'Дистанционное задание', translateTitle: false}).children[0].children[0], 'Дистанционное задание');
 });

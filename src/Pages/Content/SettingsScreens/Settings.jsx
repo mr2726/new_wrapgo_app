@@ -6,6 +6,7 @@ import React from 'react';
 // COMPONENTS
 import { SettingsButton } from "../../../components/ui/settingsButton";
 import { TopControl } from "../../../components/ui/topControl";
+import LiveTracking from "../../../components/screens/LiveTracking";
 // ----------------------------------------------------------------
 // SERVICES
 import {logout} from "../../../components/service/service";
@@ -139,6 +140,7 @@ export default function Settings ({setPage, setSettingsPage, onLogout, onAccount
             <View style={{marginBottom: 50}}>
                 <TopControl title={t("Settings")} setLocalPage={setPage} switchTo="profile"/>
             </View>
+            <LiveTracking />
             {
                 settingsContent.map ((item, index) => (
                     <SettingsButton key={index} title={t(item.title)} subtitle={item.subtitle} onPress={item.onPress} icon={item.icon} style={{marginTop: 10}} />

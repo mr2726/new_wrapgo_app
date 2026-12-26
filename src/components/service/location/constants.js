@@ -10,10 +10,10 @@ export const MAX_QUEUED_LOCATION_UPDATES = 10000;
 export const LOCATION_TASK_OPTIONS = {
     accuracy: Location.Accuracy.High,
     activityType: Location.ActivityType.AutomotiveNavigation,
-    deferredUpdatesDistance: 250,
-    deferredUpdatesInterval: 60000,
+    deferredUpdatesDistance: 0,
+    deferredUpdatesInterval: 0,
     deferredUpdatesTimeout: 0,
-    distanceInterval: 25,
+    distanceInterval: 0,
     mayShowUserSettingsDialog: true,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,

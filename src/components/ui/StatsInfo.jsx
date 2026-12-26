@@ -4,13 +4,13 @@ import {Text} from './LocalizedText';
 import React from "react";
 import { colors, radius, spacing, typography } from "../../styles/theme";
 
-export const StatsInfo = ({title, value, description, rightText}) => {
+export const StatsInfo = ({title, value, description, rightText, translateTitle = true}) => {
     const numericValue = Number(value) || 0;
     const progressPercent = Math.max(0, Math.min(100, numericValue));
 
     return (
         <View style={styles.valueContainer}>
-            <Text style={styles.blockTitle}>{t(title)}</Text>
+            <Text style={styles.blockTitle}>{translateTitle ? t(title) : title}</Text>
             <View style={styles.loaderValueContainer}>
                 <View style={styles.valueBlock}>
                     <View style={[styles.loaderValue, {width: `${progressPercent}%`}]}></View>

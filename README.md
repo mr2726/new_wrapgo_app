@@ -45,6 +45,7 @@
    - Run: `npm test`
    - Run: `npx expo prebuild --clean`
    - Run: `eas build --platform ios` + `eas build --platform android`
+   - Current Android release: `1.2.2` (version code `9`). Build the Google Play AAB with `eas build --platform android --profile production`.
 
 3. **Ship Phase 2 to App Stores**
    - Submit iOS to App Store
@@ -194,9 +195,9 @@ GPS and task system updates (July 2026):
 	- `src/components/service/location/sync.js`
 	- `src/components/service/location/tracking.js`
 - In development and standalone builds, app boot uses `LocationPermissionGate` until foreground and background location permissions, device location services, and tracking prerequisites are satisfied. Expo Go bypasses the tracking gate and does not start background tracking.
-- Added a new Supabase location table migration:
-	- `supabase/sql/20260717_driver_location_updates.sql`
-	- stores latest driver location payload keyed by `driver_email`.
+- Supabase location data:
+	- `supabase/migrations/20261223_fix_driver_location_tracking.sql` creates the GPS history table and authenticated ingestion RPC.
+	- `supabase/migrations/20261226_sync_driver_location_updates.sql` creates or updates `driver_location_updates` and keeps the latest accepted location there automatically for each driver; it also backfills the latest existing GPS point. Apply it after the location tracking migration. `driver_location_points` retains individual accepted points.
 - Added driver weekly GPS stats engine:
 	- `src/components/service/location/weeklyStats.js`
 	- computes driven distance and active hours from location batches
@@ -205,7 +206,7 @@ GPS and task system updates (July 2026):
 	- ignores stale point gaps longer than `0.5 h` to avoid counting offline/parked time as driving hours
 	- updates `current_week_distance`, `current_week_hourse`, and `weeklyStat`
 	- performs automatic week rollover based on Monday week start.
-- Service layer now uploads location batches and synchronizes `drivers` row location + weekly progress on each accepted update.
+- Service layer now uploads each GPS batch as it arrives and synchronizes `drivers` row location + weekly progress on each accepted update. Offline points remain queued and are retried when connectivity returns or the app returns to the foreground.
 - Service layer now also increments cumulative totals on every accepted GPS batch:
 	- `drivers.totaldistance`
 	- `drivers.zonehourse`
@@ -228,6 +229,12 @@ npm start
 ```
 
 Run `npm run android` again after changing native dependencies or app config so the dev client stays in sync.
+
+## Android live location tracking
+
+Tracking starts automatically when the signed-in driver has an active contract, including when the app opens or returns to the foreground. The app checks foreground location permission, notification permission on Android 13+, and device location services before starting; grant missing permissions when prompted or use **Start Live Tracking** in Settings to retry. Tracking does not auto-start without an active contract, and Android background-location permission is not requested. The ongoing low-importance notification cannot be dismissed while tracking is active and includes **Stop Tracking**; the same action is available from the single dynamic tracking button in Settings. An explicit stop is respected for that contract until the app process restarts or a new contract becomes active. The service is not restarted after process death and stops when the contract becomes inactive or the driver signs out. If Android denies foreground-service startup, reopen the app and retry.
+
+The local Expo module is in `modules/location-foreground`; its Android manifest declares the service and permissions and is merged into the app during prebuild. The service uses FusedLocationProviderClient with high accuracy and a configurable 15-second default interval (`LOCATION_TASK_OPTIONS.timeInterval`). Coordinates are not displayed in the UI. Pending coordinates are retained locally and synced when the authenticated driver is online. Android 14/API 34+ is the target; test the opt-in flow, notification Stop action, device GPS disabled, denied permissions, and process/background behavior on a device or emulator before release.
 
 ## Android production AAB (Google Play)
 
@@ -257,6 +264,11 @@ Output:
 `android/app/build/outputs/bundle/release/app-release.aab`
 
 ## Navigation
+
+### Development and tracking
+- [Development Build](#development-build)
+- [Android live location tracking](#android-live-location-tracking)
+- [Android production AAB (Google Play)](#android-production-aab-google-play)
 
 ### Design System
 - [Design System](#design-system)
@@ -673,13 +685,14 @@ Path: src/components/ui/settingsButton.jsx
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | title | string | Yes | Button text shown next to the left icon |
+| subtitle | string | No | Optional secondary text aligned below the title |
 | onPress | function | Yes | Callback fired when button is pressed |
-| icon | string | No | Feather icon name for the left icon. Defaults to "settings" |
+| icon | string | No | Feather icon name for the left icon. Defaults to "settings"; "car" renders a Material Community car outline |
 
 Notes:
-- Left side renders icon + title.
+- Left side renders the icon and left-aligned title/subtitle, vertically centered in the button.
 - Right side always renders Feather `arrow-right` icon.
-- Component uses fixed dark style and full width.
+- Component uses a dark style, full width, and a minimum height that can grow for wrapped text.
 
 #### Example
 
