@@ -1,5 +1,7 @@
+import {t} from '../../i18n/translate';
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import {View, StyleSheet} from 'react-native';
+import {Text} from './LocalizedText';
 import {colors} from '../../styles/theme';
 
 export function Week() {
@@ -12,7 +14,7 @@ export function Week() {
   // Sunday = 6
   const currentDay = (today.getDay() + 6) % 7;
 
-  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const days = ['Monday short', 'Tuesday short', 'Wednesday short', 'Thursday short', 'Friday short', 'Saturday short', 'Sunday short'];
 
   return (
     <View style={styles.container}>
@@ -23,7 +25,7 @@ export function Week() {
               styles.dayText,
               index === currentDay && styles.activeText,
             ]}>
-            {day}
+            {t(day)}
           </Text>
 
           {index === currentDay && <View style={styles.indicator} />}

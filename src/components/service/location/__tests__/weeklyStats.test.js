@@ -22,6 +22,15 @@ test('a 5 km jump in 15 seconds credits nothing', () => {
   expect(run([point(0, 40.18), point(1, 40.225)]).currentWeekDistance).toBe(0);
 });
 
+test('a small GPS jump while both points report zero speed credits nothing', () => {
+  expect(run([point(0, 40.18, {speed: 0}), point(1, 40.181, {speed: 0})]).currentWeekDistance).toBe(0);
+});
+
+test('missing speed and accuracy do not discard valid driving points', () => {
+  const drive = [point(0, 40.18, {speed: null, accuracy: null}), point(1, 40.1818, {speed: null, accuracy: null})];
+  expect(run(drive).currentWeekDistance).toBeGreaterThan(0);
+});
+
 test('a skipped week leaves an empty slot', () => {
   const weeklyStat = {
     distance: [120, 90, 70, 50].map((value) => ({value})),
@@ -30,4 +39,10 @@ test('a skipped week leaves an empty slot', () => {
   const result = run([point(0, 40.18), point(1, 40.1818)],
     {weeklyStat, currentWeekDistance: 120, currentWeekHours: 6});
   expect(result.weeklyStat.distance.slice(1).map((item) => item.value)).toEqual([0, 120, 90]);
+});
+
+test('a week more than four weeks old is not restored into the chart', () => {
+  const weeklyStat = {distance: [{value: 120}], hours: [{value: 6}], _meta: {weekKey: '2026-10-05'}};
+  const result = run([point(0, 40.18)], {weeklyStat, currentWeekDistance: 120, currentWeekHours: 6});
+  expect(result.weeklyStat.distance.map((item) => item.value)).toEqual([0, 0, 0, 0]);
 });

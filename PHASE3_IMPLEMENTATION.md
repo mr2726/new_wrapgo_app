@@ -18,7 +18,7 @@ This document outlines the remaining work needed to complete Phase 3 tasks and p
 - Added DriverProvider context (src/state/DriverContext.js)
 - Added DriverProvider wrapper in App.js
 - Added Phase 3 functions:
-  - uploadDriverLocationUpdatesV3() - simplified C5 version
+  - uploadDriverLocationUpdatesV3() - the active C5 upload path for queued GPS points
   - submitWrapPhotosV3() - new M10 implementation
   - signedUrl() - C3b URL signing function
 - Created jest configuration and weeklyStats.test.js
@@ -67,7 +67,7 @@ Replace AsyncStorage.getItem('userData') with useDriver() hook in:
 The handbook specifies a coordinated approach for Phase 3 tasks:
 
 ### Stage 1: Backend Deployment (Before app release)
-1. Run C5 migration (ingest_location_batch function)
+1. Run C5 migrations (including `20261223_fix_driver_location_tracking.sql`) before releasing the APK. The fix makes point replay idempotent, calculates segments and weekly history atomically, and updates the driver metrics read by the app.
 2. Run M10 migration (submit_wrap_photos function)
 3. Run C3b migration (storage URL rewriting)
 4. Enable Realtime on drivers table (for M20)
@@ -75,7 +75,7 @@ The handbook specifies a coordinated approach for Phase 3 tasks:
 
 ### Stage 2: App Release
 1. Ship new app version with:
-   - uploadDriverLocationUpdatesV3 as primary upload path
+   - uploadDriverLocationUpdatesV3 as primary upload path (the queue is now wired to it)
    - M20 DriverProvider for real-time updates
    - M24 tests passing
 
@@ -107,6 +107,13 @@ Before starting Phase 3 rollout:
 - [ ] M20: Driver updates appear without page reload
 - [ ] M20: No more AsyncStorage polling intervals
 - [ ] M24: All weeklyStats tests pass: `npm test`
+
+### Location tracking troubleshooting
+
+- A standalone/development APK must have both foreground and background location permission; Android 11+ may require opening system Settings to select "Allow all the time". The task resumes when the app is reopened after a force-stop; an Android vendor may stop it when the app is removed from recents.
+- The offline queue is retained across upload errors and authenticated-session gaps. Reopening the app or restoring connectivity retries it. On logout, the queue and owner are cleared deliberately.
+- The database retains raw points for replay, but a day for which the APK never captured or uploaded points cannot be reconstructed from the single latest-location row in the old implementation. The new migration is not retroactive for missing GPS history.
+- SQL verification: `supabase test db` when a local database is available. The app's focused queue and permission regressions can be run with `node --test tests/locationTracking.test.cjs tests/locationPermissions.test.cjs`.
 
 ## Files Created/Modified
 

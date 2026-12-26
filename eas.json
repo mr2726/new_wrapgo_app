@@ -1,27 +1,36 @@
 {
-<<<<<<< HEAD
   "cli": {"appVersionSource": "local"},
   "build": {
     "base": {
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "@EXPO_PUBLIC_SUPABASE_URL",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "@EXPO_PUBLIC_SUPABASE_ANON_KEY",
-        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "@EXPO_PUBLIC_GOOGLE_MAPS_API_KEY"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "@EXPO_PUBLIC_SUPABASE_ANON_KEY"
       }
     },
-    "development": {"extends": "base", "developmentClient": true, "distribution": "internal"},
-    "preview": {"extends": "base", "distribution": "internal"},
-    "production": {"extends": "base", "android": {"buildType": "app-bundle"}}
-=======
-  "cli": {
-    "appVersionSource": "local"
-  },
-  "build": {
+    "development": {
+      "extends": "base",
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://rshhhtxokegviwblosur.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzaGhodHhva2Vndml3Ymxvc3VyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTYwOTQsImV4cCI6MjA5MTA3MjA5NH0.H9ioTJIOA-baP00ugGkxGWhTP_67oQHu_ZPsuVF4fnc"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://rshhhtxokegviwblosur.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzaGhodHhva2Vndml3Ymxvc3VyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTYwOTQsImV4cCI6MjA5MTA3MjA5NH0.H9ioTJIOA-baP00ugGkxGWhTP_67oQHu_ZPsuVF4fnc"
+      }
+    },
     "production": {
-      "android": {
-        "buildType": "app-bundle"
+      "extends": "base",
+      "android": {"buildType": "app-bundle"},
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://rshhhtxokegviwblosur.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzaGhodHhva2Vndml3Ymxvc3VyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTYwOTQsImV4cCI6MjA5MTA3MjA5NH0.H9ioTJIOA-baP00ugGkxGWhTP_67oQHu_ZPsuVF4fnc"
       }
     }
->>>>>>> 108ecb54ce857fb00cdf448ddfd2bdeb976ad76e
   }
 }

@@ -37,6 +37,8 @@ const createPermissions = ({camera, library, openSettings = async () => {}}) => 
         module,
         exports: module.exports,
         require: (name) => {
+            const localized = require('./localizationMock.cjs')(name, mocks);
+            if (localized) return localized;
             if (!mocks[name]) throw new Error(`Unexpected dependency: ${name}`);
             return mocks[name];
         },

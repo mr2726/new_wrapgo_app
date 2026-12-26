@@ -1,9 +1,11 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../ui/LocalizedText';
 
 export default function Loading() {
     return (
         <View style={styles.screen}>
-            <Text style={styles.text}>Loading...</Text>
+            <Text style={styles.text}>{t("Loading...")}</Text>
         </View>
     );
 }

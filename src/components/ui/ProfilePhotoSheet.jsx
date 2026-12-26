@@ -1,5 +1,7 @@
+import {t} from '../../i18n/translate';
 import React from 'react';
-import {View, Text, StyleSheet, Pressable, ActivityIndicator} from 'react-native';
+import {View, StyleSheet, Pressable, ActivityIndicator} from 'react-native';
+import {Text} from './LocalizedText';
 import {Feather} from '@expo/vector-icons';
 import BottomSheet from './BottomSheet';
 import {colors, spacing, typography} from '../../styles/theme';
@@ -20,7 +22,7 @@ const ActionRow = ({icon, title, onPress, danger = false, disabled = false}) => 
                 size={20}
                 color={danger ? colors.error : colors.textPrimary}
             />
-            <Text style={[styles.rowText, danger && styles.rowTextDanger]}>{title}</Text>
+            <Text style={[styles.rowText, danger && styles.rowTextDanger]}>{t(title)}</Text>
         </Pressable>
     );
 };
@@ -44,23 +46,23 @@ export const ProfilePhotoSheet = ({
                 {loading ? (
                     <View style={styles.loaderContainer}>
                         <ActivityIndicator size="small" color={colors.accent} />
-                        <Text style={styles.loadingText}>Updating photo...</Text>
+                        <Text style={styles.loadingText}>{t("Updating photo...")}</Text>
                     </View>
                 ) : (
                     <>
                         <ActionRow
                             icon="image"
-                            title="Choose from library"
+                            title={t("Choose from library")}
                             onPress={onChooseFromLibrary}
                         />
                         <ActionRow
                             icon="camera"
-                            title="Take photo"
+                            title={t("Take photo")}
                             onPress={onTakePhoto}
                         />
                         <ActionRow
                             icon="trash-2"
-                            title="Remove current photo"
+                            title={t("Remove current photo")}
                             onPress={onRemovePhoto}
                             danger
                             disabled={!hasPhoto}

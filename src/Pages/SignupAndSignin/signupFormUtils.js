@@ -1,3 +1,4 @@
+import {t} from '../../i18n/translate';
 export const INITIAL_SIGNUP_VALUES = {
     fullName: '',
     email: '',
@@ -15,29 +16,29 @@ export function validateSignupForm(inputValues, isAgreed) {
     const confirmPassword = inputValues.confirmPassword;
 
     if (!fullName) {
-        errors.fullName = 'Full Name is required';
+        errors.fullName = t("Full Name is required");
     }
 
     if (!email) {
-        errors.email = 'Email is required';
+        errors.email = t("Email is required");
     } else if (!emailRegex.test(email)) {
-        errors.email = 'Enter a valid email address';
+        errors.email = t("Enter a valid email address");
     }
 
     if (!password) {
-        errors.password = 'Password is required';
+        errors.password = t("Password is required");
     } else if (password.length < 8) {
-        errors.password = 'Minimum 8 characters';
+        errors.password = t("Minimum 8 characters");
     }
 
     if (!confirmPassword) {
-        errors.confirmPassword = 'Confirm Password is required';
+        errors.confirmPassword = t("Confirm Password is required");
     } else if (confirmPassword !== password) {
-        errors.confirmPassword = 'Passwords do not match';
+        errors.confirmPassword = t("Passwords do not match");
     }
 
     if (!isAgreed) {
-        errors.isAgreed = 'Accept Terms of Service';
+        errors.isAgreed = t("Accept Terms of Service");
     }
 
     return errors;

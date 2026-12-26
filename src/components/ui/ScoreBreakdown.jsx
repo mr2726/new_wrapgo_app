@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Image, Pressable} from "react-native";
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Image, Pressable} from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import { colors, radius, spacing, typography } from "../../styles/theme";
 
@@ -12,7 +14,7 @@ export function ScoreBreakdown({safety, acceptance, activity}) {
     
     return (
         <View style={styles.scoreContainer}>
-            <Text style={styles.scoreTitle}>Score Breakdown</Text>
+            <Text style={styles.scoreTitle}>{t("Score Breakdown")}</Text>
             <View>
                 <View style={styles.loaderBlock}>
                     <View style={styles.loaderBG}>
@@ -20,8 +22,8 @@ export function ScoreBreakdown({safety, acceptance, activity}) {
                     </View>
                 </View>
                 <View style={{display:"flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>
-                    <Text style={styles.loaderLabel}>Safety</Text>
-                    <Text style={styles.loaderValue}>{Math.round(clampedSafety)}%</Text>
+                    <Text style={styles.loaderLabel}>{t("Safety")}</Text>
+                    <Text style={styles.loaderValue}>{t(Math.round(clampedSafety))}%</Text>
                 </View>
             </View>
 
@@ -32,8 +34,8 @@ export function ScoreBreakdown({safety, acceptance, activity}) {
                     </View>
                 </View>
                 <View style={{display:"flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>
-                    <Text style={styles.loaderLabel}>Acceptance</Text>
-                    <Text style={styles.loaderValue}>{Math.round(clampedAcceptance)}%</Text>
+                    <Text style={styles.loaderLabel}>{t("Acceptance")}</Text>
+                    <Text style={styles.loaderValue}>{t(Math.round(clampedAcceptance))}%</Text>
                 </View>
             </View>
 
@@ -44,8 +46,8 @@ export function ScoreBreakdown({safety, acceptance, activity}) {
                     </View>
                 </View>
                 <View style={{display:"flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>
-                    <Text style={styles.loaderLabel}>Activity</Text>
-                    <Text style={styles.loaderValue}>{Math.round(clampedActivity)}%</Text>
+                    <Text style={styles.loaderLabel}>{t("Activity")}</Text>
+                    <Text style={styles.loaderValue}>{t(Math.round(clampedActivity))}%</Text>
                 </View>
             </View>
         </View>

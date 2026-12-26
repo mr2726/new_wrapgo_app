@@ -1,3 +1,4 @@
+import {t} from '../../i18n/translate';
 export const INITIAL_SIGNIN_VALUES = {
     email: '',
     password: '',
@@ -6,7 +7,7 @@ export const INITIAL_SIGNIN_VALUES = {
 export const SIGNIN_FIELDS = [
     {
         key: 'email',
-        label: 'Email',
+        label: t("Email"),
         icon: 'mail',
         isPassword: false,
         type: 'email-address',
@@ -14,7 +15,7 @@ export const SIGNIN_FIELDS = [
     },
     {
         key: 'password',
-        label: 'Password',
+        label: t("Password"),
         icon: 'lock',
         isPassword: true,
     },
@@ -27,13 +28,13 @@ export function validateSignInForm(emailValue, passwordValue) {
     const nextEmail = emailValue.trim();
 
     if (!nextEmail) {
-        errors.email = 'Email is required';
+        errors.email = t("Email is required");
     } else if (!emailRegex.test(nextEmail)) {
-        errors.email = 'Enter a valid email address';
+        errors.email = t("Enter a valid email address");
     }
 
     if (!passwordValue) {
-        errors.password = 'Password is required';
+        errors.password = t("Password is required");
     }
 
     return errors;

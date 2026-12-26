@@ -1,65 +1,58 @@
-import {View, Text, ScrollView, StyleSheet} from "react-native";
+import {t} from '../../../i18n/translate';
+import {View, ScrollView} from "react-native";
+import {Text} from '../../../components/ui/LocalizedText';
 import React from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import {colors} from "../../../styles/theme";
 // COMPONENTS
 import { TopControl } from "../../../components/ui/topControl";
 import { NonEditableInfo } from "../../../components/ui/NonEdditableInfo";
 // ----------------------------------------------------------------
 // SERVICES 
-import {getVehicleDataByOTP} from "../../../components/service/service";
+import {getMyVehicle} from "../../../components/service/service";
 // ----------------------------------------------------------------
 
 export default function VehicleInformation ({setPage, setSettingsPage}) {
     const [vehicleData, setVehicleData] = React.useState(null);
+    const [loading, setLoading] = React.useState(true);
+    const [errorMessage, setErrorMessage] = React.useState('');
     React.useEffect(() => {
+        let isMounted = true;
         const fetchVehicleData = async () => {
             try {
-                const userDataString = await AsyncStorage.getItem("userData");
-                if (!userDataString) {
-                    setVehicleData(null);
-                    return;
-                }
-
-                const userData = JSON.parse(userDataString);
-                const inviteCode = String(userData?.carid || "").trim();
-
-                if (!inviteCode) {
-                    setVehicleData(null);
-                    return;
-                }
-
-                const data = await getVehicleDataByOTP(inviteCode);
-                setVehicleData(data);
+                const data = await getMyVehicle();
+                if (isMounted) setVehicleData(data);
             } catch (error) {
                 console.error("Error fetching vehicle data:", error);
-                setVehicleData(null);
+                if (isMounted) setErrorMessage(error?.message || t("Could not load vehicle information."));
+            } finally {
+                if (isMounted) setLoading(false);
             }
         };
 
         fetchVehicleData();
+        return () => { isMounted = false; };
     }, []);
 
     return (
         <ScrollView contentContainerStyle={{paddingBottom: 16}} showsVerticalScrollIndicator={false}>
             <View style={{marginBottom: 50}}>
-                <TopControl title="Vehicle Information" setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
+                <TopControl title={t("Vehicle Information")} setLocalPage={() => {setSettingsPage("settings")}} switchTo="settings"/>
             </View>
             <View>
+                {loading ? <Text style={{color: colors.textSecondary}}>{t("Loading vehicle information...")}</Text> : null}
+                {errorMessage ? <Text style={{color: colors.textSecondary}}>{t(errorMessage)}</Text> : null}
+                {!loading && !errorMessage && !vehicleData ? (
+                    <Text style={{color: colors.textSecondary}}>{t("No vehicle is linked to your account.")}</Text>
+                ) : null}
                 {vehicleData && (
                     <>
-                        <NonEditableInfo label="Vehicle Make" value={vehicleData.mark} />
-                        <NonEditableInfo label="Vehicle Model" value={vehicleData.model} />
-                        <NonEditableInfo label="Year" value={vehicleData.year} />
-                        <NonEditableInfo label="License Plate" value={vehicleData.plate} />
+                        <NonEditableInfo label={t("Vehicle Make")} value={vehicleData.mark} />
+                        <NonEditableInfo label={t("Vehicle Model")} value={vehicleData.model} />
+                        <NonEditableInfo label={t("Year")} value={vehicleData.year} />
+                        <NonEditableInfo label={t("License Plate")} value={vehicleData.plate} />
                     </>
                 )}
             </View>
         </ScrollView>
     )
 }
-
-const styles = StyleSheet.create({
-    text: {
-        color: "white"
-    }
-})

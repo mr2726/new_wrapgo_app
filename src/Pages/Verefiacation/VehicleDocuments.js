@@ -1,4 +1,6 @@
-import {Image, ScrollView, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {Image, ScrollView, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {colors, spacing, typography} from '../../styles/theme';
@@ -8,7 +10,7 @@ import {UploadDocuments} from '../../components/ui/upload';
 // ------------------------------------------------------------------------
 
 // SERVICE
-import {uploadImageToStorage} from '../../components/service/service';
+import {signedUrl, uploadImageToStorage} from '../../components/service/service';
 import {requestPhotoPermission} from '../../components/service/photoPermissions';
 import {supabase} from '../../components/service/supabase';
 // ------------------------------------------------------------------------
@@ -21,7 +23,7 @@ const getFileExtension = (uri = '') => {
     return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : 'jpg';
 };
 
-export default function VehicleDocuments({collectedData, setCollectedData, validationErrors = {}}) {
+export default function VehicleDocuments({collectedData, setCollectedData, validationErrors = {}, useSignedPreview = false}) {
     const [documents, setDocuments] = React.useState(() => ({
         frontView: collectedData.vehicleRegistrationDoc?.frontView ?? null,
         backView: collectedData.vehicleRegistrationDoc?.backView ?? null,
@@ -39,7 +41,7 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
         try {
             const hasPermission = await requestPhotoPermission('camera');
             if (!hasPermission) {
-                setError('Camera permission is required to take document photos.');
+                setError(t("Camera permission is required to take document photos."));
                 return;
             }
 
@@ -55,7 +57,9 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
 
             const asset = pickerResult.assets[0];
             const extension = getFileExtension(asset.uri);
-            const {data: {user}} = await supabase.auth.getUser();
+            const {data: {user}, error: authError} = await supabase.auth.getUser();
+            if (authError) throw authError;
+            if (!user?.id) throw new Error(t("Please sign in again to upload your documents."));
             const timestamp = Date.now();
             const storagePath = `vehicle-documents/${user.id}/${side}-${timestamp}.${extension}`;
 
@@ -67,13 +71,24 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
             });
 
             const key = side === 'front' ? 'frontView' : 'backView';
-            setDocuments((prev) => ({...prev, [key]: uploaded.publicUrl}));
+            if (!uploaded.publicUrl) throw new Error(t("Could not get the public link for your document."));
+            let preview = uploaded.publicUrl;
+            if (useSignedPreview) {
+                try {
+                    preview = await signedUrl(uploaded.path);
+                    if (!preview) throw new Error(t("No preview URL was returned."));
+                } catch (previewError) {
+                    console.warn('[VehicleDocuments] Signed preview unavailable; using public link:', previewError);
+                    preview = uploaded.publicUrl;
+                }
+            }
+            setDocuments((prev) => ({...prev, [key]: preview}));
             setCollectedData((prev) => ({
                 ...prev,
                 vehicleRegistrationDoc: {...prev.vehicleRegistrationDoc, [key]: uploaded.publicUrl},
             }));
         } catch (uploadError) {
-            setError(uploadError?.message || 'Failed to save document photo. Please try again.');
+            setError(uploadError?.message || t("Failed to save document photo. Please try again."));
         } finally {
             setUploading((prev) => ({...prev, [side]: false}));
         }
@@ -86,7 +101,7 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
             showsVerticalScrollIndicator={false}
         >
             <UploadDocuments
-                insideText={uploading.front ? 'Saving front photo...' : 'Take a photo of the front of your\nvehicle registration'}
+                insideText={uploading.front ? t("Saving front photo...") : t("Take a photo of the front of your\nvehicle registration")}
                 onPress={() => onPressPhoto('front')}
                 disabled={uploading.front || uploading.back}
                 loading={uploading.front}
@@ -97,7 +112,7 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
             ) : null}
 
             <UploadDocuments
-                insideText={uploading.back ? 'Saving back photo...' : 'Take a photo of the back of your\nvehicle registration'}
+                insideText={uploading.back ? t("Saving back photo...") : t("Take a photo of the back of your\nvehicle registration")}
                 onPress={() => onPressPhoto('back')}
                 disabled={uploading.front || uploading.back}
                 loading={uploading.back}
@@ -109,60 +124,13 @@ export default function VehicleDocuments({collectedData, setCollectedData, valid
             ) : null}
 
             {validationErrors.vehicleRegistrationDoc ? (
-                <Text style={styles.errorText}>{validationErrors.vehicleRegistrationDoc}</Text>
+                <Text style={styles.errorText}>{t(validationErrors.vehicleRegistrationDoc)}</Text>
             ) : null}
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text style={styles.errorText}>{t(error)}</Text> : null}
         </ScrollView>
         
     );
 
-    return (
-        <ScrollView
-            style={styles.screen}
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-        >
-            <UploadDocuments
-                insideText={uploading.front ? 'Uploading front document...' : 'Upload the front view of your\nvehicle passport'}
-                onPress={() => onPressUpload('front')}
-                disabled={uploading.front || uploading.back}
-                loading={uploading.front}
-            />
-            <UploadDocuments
-                insideText={uploading.front ? 'Saving front photo...' : 'Take a photo of the front of your\nvehicle registration'}
-                onPress={() => onPressPhoto('front')}
-                disabled={uploading.front || uploading.back}
-                loading={uploading.front}
-                icon="camera"
-            />
-            {documents.frontView ? (
-                <Image source={{uri: documents.frontView}} style={styles.preview} resizeMode="cover" />
-            ) : null}
-
-            <UploadDocuments
-                insideText={uploading.back ? 'Uploading back document...' : 'Upload the back view of your\nvehicle passport'}
-                onPress={() => onPressUpload('back')}
-                disabled={uploading.front || uploading.back}
-                loading={uploading.back}
-            />
-            <UploadDocuments
-                insideText={uploading.back ? 'Saving back photo...' : 'Take a photo of the back of your\nvehicle registration'}
-                onPress={() => onPressPhoto('back')}
-                disabled={uploading.front || uploading.back}
-                loading={uploading.back}
-                icon="camera"
-                style={{marginTop: spacing.lg}}
-            />
-            {documents.backView ? (
-                <Image source={{uri: documents.backView}} style={styles.preview} resizeMode="cover" />
-            ) : null}
-
-            {validationErrors.vehicleRegistrationDoc ? (
-                <Text style={styles.errorText}>{validationErrors.vehicleRegistrationDoc}</Text>
-            ) : null}
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </ScrollView>
-    );
 }
 
 const styles = StyleSheet.create({

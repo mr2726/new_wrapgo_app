@@ -1,0 +1,46 @@
+-- Merging decision tree log ---
+manifest
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:1:1-13:12
+INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:1:1-13:12
+	package
+		INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:1:11-69
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:2:3-75
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:2:20-72
+uses-permission#android.permission.FOREGROUND_SERVICE_LOCATION
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:3:3-84
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:3:20-81
+uses-permission#android.permission.ACCESS_FINE_LOCATION
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:4:3-77
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:4:20-74
+uses-permission#android.permission.ACCESS_COARSE_LOCATION
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:5:3-79
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:5:20-76
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:6:3-75
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:6:20-72
+application
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:7:3-12:17
+service#expo.modules.locationforeground.LocationForegroundService
+ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:8:5-11:52
+	android:exported
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:10:9-33
+	android:foregroundServiceType
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:11:9-49
+	android:name
+		ADDED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml:9:9-81
+uses-sdk
+INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml
+INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from E:\Disk F\wrapgo_application\modules\location-foreground\android\src\main\AndroidManifest.xml

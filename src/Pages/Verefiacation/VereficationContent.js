@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, ActivityIndicator} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, ActivityIndicator} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../styles/theme';
 
@@ -52,7 +54,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
             console.log('Verification session error:', err);
             setSessionState({
                 loading: false,
-                error: err?.message || 'Could not start a secure session. Please try again.',
+                error: err?.message || t("Could not start a secure session. Please try again."),
             });
         }
     }, []);
@@ -93,25 +95,25 @@ export default function VereficationContent({setPage, signUpInfo}) {
             const phoneDigits = String(collectedData.phoneNumber || '').replace(/\D/g, '');
 
             if (!collectedData.fullName?.trim()) {
-                nextErrors.fullName = 'Full name is required';
+                nextErrors.fullName = t("Full name is required");
             }
             if (!collectedData.email?.trim()) {
-                nextErrors.email = 'Email is required';
+                nextErrors.email = t("Email is required");
             }
             if (phoneDigits.length < 11) {
-                nextErrors.phoneNumber = 'Enter a valid phone number';
+                nextErrors.phoneNumber = t("Enter a valid phone number");
             }
             if (!collectedData.birthDate?.trim()) {
-                nextErrors.birthDate = 'Date of birth is required';
+                nextErrors.birthDate = t("Date of birth is required");
             }
         }
 
         if (currentScreen === STEP.OWNERSHIP) {
             if (!collectedData.ownVehicle && !collectedData.otherVehicle) {
-                nextErrors.vehicleType = 'Select at least one option';
+                nextErrors.vehicleType = t("Select at least one option");
             }
             if (collectedData.otherVehicle && !collectedData.vehicleMake) {
-                nextErrors.vehicleType = 'Enter a valid invite code';
+                nextErrors.vehicleType = t("Enter a valid invite code");
             }
         }
 
@@ -119,13 +121,13 @@ export default function VereficationContent({setPage, signUpInfo}) {
             const frontView = collectedData.vehicleRegistrationDoc?.frontView;
             const backView = collectedData.vehicleRegistrationDoc?.backView;
             if (!frontView || !backView) {
-                nextErrors.vehicleRegistrationDoc = 'Take photos of the front and back of the vehicle registration';
+                nextErrors.vehicleRegistrationDoc = t("Take photos of the front and back of the vehicle registration");
             }
         }
 
         if (currentScreen === STEP.SELFIE) {
             if (!collectedData.selfieLocalUri) {
-                nextErrors.selfie = 'Please take a selfie to continue';
+                nextErrors.selfie = t("Please take a selfie to continue");
             }
         }
 
@@ -167,7 +169,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
                 setCurrentScreen(STEP.DONE);
             } catch (err) {
                 console.log(err);
-                setSelfieError(err?.message || 'Failed to upload selfie. Please try again.');
+                setSelfieError(err?.message || t("Failed to upload selfie. Please try again."));
             } finally {
                 setSelfieUploading(false);
                 isSubmittingRef.current = false;
@@ -196,7 +198,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
 
                 // Claim the vehicle to mark it as used
                 const {data: claimed, error: claimError} = await supabase.rpc('claim_vehicle', {code: finalData.otp});
-                if (claimError || !claimed?.length) throw new Error('This vehicle is no longer available.');
+                if (claimError || !claimed?.length) throw new Error(t("This vehicle is no longer available."));
 
                 // Check if email needs confirmation
                 if (authUser.email_confirmed_at === null) {
@@ -206,7 +208,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
                 }
             } catch (err) {
                 console.log(err);
-                setSelfieError(err?.message || 'Failed to complete registration. Please try again.');
+                setSelfieError(err?.message || t("Failed to complete registration. Please try again."));
             } finally {
                 setSelfieUploading(false);
                 isSubmittingRef.current = false;
@@ -228,7 +230,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
         return (
             <View style={[styles.screen, styles.centered]}>
                 <ActivityIndicator color={colors.accent} />
-                <Text style={styles.message}>Preparing verification...</Text>
+                <Text style={styles.message}>{t("Preparing verification...")}</Text>
             </View>
         );
     }
@@ -236,10 +238,10 @@ export default function VereficationContent({setPage, signUpInfo}) {
     if (sessionState.error) {
         return (
             <View style={[styles.screen, styles.centered]}>
-                <Text style={styles.title}>Unable to start verification</Text>
-                <Text style={styles.message}>{sessionState.error}</Text>
+                <Text style={styles.title}>{t("Unable to start verification")}</Text>
+                <Text style={styles.message}>{t(sessionState.error)}</Text>
                 <View style={{marginTop: spacing.lg, width: '100%'}}>
-                    <Button_ title="Retry" onPress={bootstrapSession} />
+                    <Button_ title={t("Retry")} onPress={bootstrapSession} />
                 </View>
             </View>
         );
@@ -248,15 +250,15 @@ export default function VereficationContent({setPage, signUpInfo}) {
     return (
         <View style={styles.screen}>
             <View style={{position: 'relative', height: 50, marginBottom: 20}}>
-                <TopControl title="Driver Verification" setLocalPage={() => currentScreen <= STEP.INFO ? setPage('signupandsignin') : setCurrentScreen(currentScreen - 1)}/>
+                <TopControl title={t("Driver Verification")} setLocalPage={() => currentScreen <= STEP.INFO ? setPage('signupandsignin') : setCurrentScreen(currentScreen - 1)}/>
             </View>
             <ProgressBar step={5} activeStep={currentScreen} />
             <Text style={styles.screenText}>
-                {currentScreen === STEP.INFO && 'Personal Info'}
-                {currentScreen === STEP.OWNERSHIP && 'Vehicle Ownership'}
-                {currentScreen === STEP.VEHICLE && 'Vehicle Information'}
-                {currentScreen === STEP.DOCUMENTS && 'Vehicle Documentation'}
-                {currentScreen === STEP.SELFIE && 'Selfie'}
+                {t(currentScreen === STEP.INFO && t("Personal Info"))}
+                {t(currentScreen === STEP.OWNERSHIP && t("Vehicle Ownership"))}
+                {t(currentScreen === STEP.VEHICLE && t("Vehicle Information"))}
+                {t(currentScreen === STEP.DOCUMENTS && t("Vehicle Documentation"))}
+                {t(currentScreen === STEP.SELFIE && t("Selfie"))}
             </Text>
 
             <View style={styles.body}>
@@ -296,7 +298,7 @@ export default function VereficationContent({setPage, signUpInfo}) {
             )}
             {currentScreen === STEP.SELFIE && (
                 <>
-                    <Text style={styles.selfieNotice}>Selfie is required to complete registration.</Text>
+                    <Text style={styles.selfieNotice}>{t("Selfie is required to complete registration.")}</Text>
                     <SelfieScreen
                         collectedData={collectedData}
                         setCollectedData={setCollectedData}
@@ -308,27 +310,27 @@ export default function VereficationContent({setPage, signUpInfo}) {
             {currentScreen === STEP.DONE && (
                 <>
                     <Success
-                        title="Selfie Captured"
-                        description="Press Go to Home to finish creating your account."
+                        title={t("Selfie Captured")}
+                        description={t("Press Go to Home to finish creating your account.")}
                     />
-                    {selfieError ? <Text style={styles.selfieNotice}>{selfieError}</Text> : null}
+                    {selfieError ? <Text style={styles.selfieNotice}>{t(selfieError)}</Text> : null}
                 </>
             )}
 
             {currentScreen === STEP.CONFIRM_EMAIL && (
                 <>
                     <Success
-                        title="Email Confirmation"
-                        description="Please check your email and confirm your address before continuing."
+                        title={t("Email Confirmation")}
+                        description={t("Please check your email and confirm your address before continuing.")}
                     />
-                    {selfieError ? <Text style={styles.selfieNotice}>{selfieError}</Text> : null}
+                    {selfieError ? <Text style={styles.selfieNotice}>{t(selfieError)}</Text> : null}
                 </>
             )}
             </View>
 
             <View style={styles.footer}>
                 <Button_
-                    title={selfieUploading ? (currentScreen === STEP.DONE || currentScreen === STEP.CONFIRM_EMAIL ? 'Finishing...' : 'Uploading...') : currentScreen === STEP.DONE || currentScreen === STEP.CONFIRM_EMAIL ? 'Go to Home' : 'Continue'}
+                    title={selfieUploading ? (currentScreen === STEP.DONE || currentScreen === STEP.CONFIRM_EMAIL ? t("Finishing...") : t("Uploading...")) : currentScreen === STEP.DONE || currentScreen === STEP.CONFIRM_EMAIL ? t("Go to Home") : t("Continue")}
                     onPress={handleContinue}
                     disabled={selfieUploading}
                 />

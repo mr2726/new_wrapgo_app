@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
@@ -10,20 +10,32 @@ import { supabase } from './src/components/service/supabase';
 import { useRecovering } from './src/components/service/authFlow';
 import { DriverProvider } from './src/state/DriverContext';
 import Content from './src/Pages/Content';
-import LocationPermissionGate from './src/components/screens/LocationPermissionGate';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import ContractTracking from './src/components/service/location/ContractTracking';
+import { LanguageProvider } from './src/i18n';
+import { NotoSansArmenian_400Regular } from '@expo-google-fonts/noto-sans-armenian/400Regular';
+import { NotoSansArmenian_500Medium } from '@expo-google-fonts/noto-sans-armenian/500Medium';
+import { NotoSansArmenian_600SemiBold } from '@expo-google-fonts/noto-sans-armenian/600SemiBold';
+import { NotoSansArmenian_700Bold } from '@expo-google-fonts/noto-sans-armenian/700Bold';
+import { NotoSans_400Regular } from '@expo-google-fonts/noto-sans/400Regular';
+import { NotoSans_500Medium } from '@expo-google-fonts/noto-sans/500Medium';
+import { NotoSans_600SemiBold } from '@expo-google-fonts/noto-sans/600SemiBold';
+import { NotoSans_700Bold } from '@expo-google-fonts/noto-sans/700Bold';
 import {
-  ensureLocationTrackingStarted,
-  getLocationTrackingPrerequisites,
-  hasRequestedLocationPermissionsBefore,
-  requestLocationTrackingPermissions,
+  refreshLocationTrackingNotification,
+  setLocationTrackingDriver,
   subscribeToLocationQueueSync,
+  subscribeToTracking,
+  stopLocationTracking,
+  syncAndroidLocationQueue,
+  retireLegacyAndroidTracking,
 } from './src/components/service/location/tracking';
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 SplashScreen.preventAutoHideAsync();
 
-function AppContent() {
+function AppContent({language}) {
   const [fontsLoaded, fontError] = useFonts({
     LufgaThin: require('./src/styles/lufga/LufgaThin.ttf'),
     LufgaExtraLight: require('./src/styles/lufga/LufgaExtraLight.ttf'),
@@ -34,23 +46,28 @@ function AppContent() {
     LufgaBold: require('./src/styles/lufga/LufgaBold.ttf'),
     LufgaExtraBold: require('./src/styles/lufga/LufgaExtraBold.ttf'),
     LufgaBlack: require('./src/styles/lufga/LufgaBlack.ttf'),
+    NotoSansArmenian_400Regular,
+    NotoSansArmenian_500Medium,
+    NotoSansArmenian_600SemiBold,
+    NotoSansArmenian_700Bold,
+    NotoSans_400Regular,
+    NotoSans_500Medium,
+    NotoSans_600SemiBold,
+    NotoSans_700Bold,
   });
+
+  if (fontError) {
+    console.error('[App] Font loading error:', fontError);
+  }
+
+  console.log('[App] AppContent mounted. Fonts loaded:', fontsLoaded, 'Font error:', !!fontError);
 
   const [session, setSession] = React.useState(undefined);
   const recovering = useRecovering();
 
-  const [trackingState, setTrackingState] = React.useState(() => ({
-    loading: !isExpoGo,
-    ready: isExpoGo,
-    status: null,
-    errorMessage: '',
-  }));
   const queueSyncSubscriptionRef = React.useRef(null);
-  const trackingReadyRef = React.useRef(false);
-
-  React.useEffect(() => {
-    trackingReadyRef.current = trackingState.ready;
-  }, [trackingState.ready]);
+  const previousLanguage = React.useRef(language);
+  const previousUser = React.useRef(null);
 
   React.useEffect(() => {
     supabase.auth.getSession().then(({data}) => setSession(data.session ?? null));
@@ -58,13 +75,29 @@ function AppContent() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  React.useEffect(() => {
+    if (!isExpoGo) {
+      retireLegacyAndroidTracking().catch((error) => console.warn('Could not retire legacy location tracking:', error));
+    }
+  }, []);
+
   const isLogined = session === undefined
     ? null
     : Boolean(session && !session.user.is_anonymous && !recovering);
 
+  React.useEffect(() => {
+    if (previousLanguage.current === language) return;
+    previousLanguage.current = language;
+    if (!isExpoGo && isLogined) {
+      refreshLocationTrackingNotification().catch((error) => {
+        console.warn('[App] Could not update the tracking notification language:', error);
+      });
+    }
+  }, [language, isLogined]);
+
   const ready = (fontsLoaded || fontError) && isLogined !== null;
 
-  console.log('[App] State - session:', !!session, 'isLogined:', isLogined, 'ready:', ready, 'trackingState.ready:', trackingState.ready, 'isExpoGo:', isExpoGo);
+  console.log('[App] State - session:', !!session, 'isLogined:', isLogined, 'ready:', ready, 'isExpoGo:', isExpoGo);
 
   React.useEffect(() => {
     if (ready) {
@@ -72,85 +105,39 @@ function AppContent() {
     }
   }, [ready]);
 
-  const refreshLocationTracking = React.useCallback(async ({
-    requestPermissions = false,
-  } = {}) => {
-    try {
-      setTrackingState((currentState) => ({
-        ...currentState,
-        loading: true,
-        errorMessage: '',
-      }));
-
-      let status = await getLocationTrackingPrerequisites();
-
-      if (requestPermissions) {
-        await requestLocationTrackingPermissions();
-        status = await getLocationTrackingPrerequisites();
-      }
-
-      const result = await ensureLocationTrackingStarted(status);
-
-      if (queueSyncSubscriptionRef.current) {
-        queueSyncSubscriptionRef.current.remove();
-        queueSyncSubscriptionRef.current = null;
-      }
-
-      if (result.ready) {
-        queueSyncSubscriptionRef.current = subscribeToLocationQueueSync((error) => {
-          console.warn('Location queue sync failed:', error);
-        });
-      }
-
-      setTrackingState({
-        loading: false,
-        ready: result.ready,
-        status: result.status,
-        errorMessage: result.error?.message || '',
-      });
-    } catch (error) {
-      const status = await getLocationTrackingPrerequisites().catch(() => null);
-
-      setTrackingState({
-        loading: false,
-        ready: false,
-        status,
-        errorMessage:
-          error?.message || 'Unable to initialize continuous location tracking.',
-      });
-    }
-  }, []);
-
   React.useEffect(() => {
-    if (isExpoGo) {
-      return undefined;
+    if (previousUser.current && !isLogined) {
+      stopLocationTracking({manual: false}).catch((error) => console.warn('Could not stop location tracking after sign-out:', error));
     }
+    previousUser.current = isLogined ? session?.user?.id : null;
+    if (isExpoGo || !isLogined) return undefined;
 
-    if (!isLogined) {
-      return undefined;
-    }
-
-    refreshLocationTracking();
-
-    const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
-      if (nextAppState === 'active' && !trackingReadyRef.current) {
-        refreshLocationTracking();
-      }
+    setLocationTrackingDriver(session.user.id)
+      .then(() => syncAndroidLocationQueue())
+      .catch((error) => {
+        console.warn('Could not initialize or sync location tracking:', error);
+      });
+    const unsubscribe = subscribeToTracking(() => {});
+    queueSyncSubscriptionRef.current = subscribeToLocationQueueSync((error) => {
+      console.warn('Location queue sync failed:', error);
     });
 
     return () => {
-      appStateSubscription.remove();
+      unsubscribe();
       if (queueSyncSubscriptionRef.current) {
         queueSyncSubscriptionRef.current.remove();
         queueSyncSubscriptionRef.current = null;
       }
     };
-  }, [refreshLocationTracking, isLogined]);
+  }, [isLogined, session?.user?.id]);
 
   // Add Supabase token refresh handlers
   React.useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') supabase.auth.startAutoRefresh();
+      if (state === 'active') {
+        supabase.auth.startAutoRefresh();
+        syncAndroidLocationQueue().catch((error) => console.warn('Location queue sync failed:', error));
+      }
       else supabase.auth.stopAutoRefresh();
     });
     return () => subscription.remove();
@@ -160,34 +147,11 @@ function AppContent() {
     return null;
   }
 
-  if (isLogined && !trackingState.ready) {
-    console.log('[App] Showing LocationPermissionGate. isLogined:', isLogined, 'trackingState:', trackingState);
-    return (
-      <View style={styles.screen}>
-        <LocationPermissionGate
-          busy={trackingState.loading}
-          errorMessage={trackingState.errorMessage}
-          status={trackingState.status}
-          onOpenSettings={() => Linking.openSettings().catch(() => {})}
-          onRetry={() => {
-            const shouldRequestPermissions =
-              !trackingState.status?.hasForegroundPermission ||
-              !trackingState.status?.hasBackgroundPermission;
-
-            refreshLocationTracking({
-              requestPermissions: shouldRequestPermissions,
-            });
-          }}
-        />
-        <StatusBar style="light" />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.screen}>
       {isLogined && session?.user?.id ? (
         <DriverProvider userId={session.user.id}>
+          <ContractTracking />
           <Content isLogined={isLogined} />
         </DriverProvider>
       ) : (
@@ -200,9 +164,13 @@ function AppContent() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AppContent />
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <LanguageProvider>
+          <AppContent />
+        </LanguageProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

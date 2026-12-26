@@ -1,13 +1,15 @@
-import {View, Text, StyleSheet, Image, Pressable} from "react-native";
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Image, Pressable} from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import { colors, radius, spacing, typography } from "../../styles/theme";
 
 export const ProfileInfoBlock = ({title, value, description}) => {
     return (
         <View style={styles.infoBlock}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.value}>{value}</Text>
-            <Text style={styles.description}>{description}</Text>
+            <Text style={styles.title}>{t(title)}</Text>
+            <Text style={styles.value}>{t(value)}</Text>
+            <Text style={styles.description}>{t(description)}</Text>
         </View>
     )
 }

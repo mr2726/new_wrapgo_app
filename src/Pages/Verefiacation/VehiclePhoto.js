@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {colors, spacing, typography} from '../../styles/theme';
@@ -67,7 +69,7 @@ export default function VehiclePhoto({collectedData, setCollectedData, validatio
                 vehiclePhoto: {...prev.vehiclePhoto, [key]: uploaded.publicUrl},
             }));
         } catch (uploadError) {
-            setError(uploadError?.message || 'Failed to upload image. Please try again.');
+            setError(uploadError?.message || t("Failed to upload image. Please try again."));
         } finally {
             setUploading((prev) => ({...prev, [side]: false}));
         }
@@ -76,26 +78,26 @@ export default function VehiclePhoto({collectedData, setCollectedData, validatio
     return (
         <View style={styles.screen}>
             <UploadDocuments
-                insideText={uploading.left ? 'Uploading left side photo...' : 'Upload a photo of your vehicle\'s\nleft side'}
+                insideText={uploading.left ? t("Uploading left side photo...") : t("Upload a photo of your vehicle's\nleft side")}
                 onPress={() => onPressUpload('left')}
                 disabled={uploading.left || uploading.right}
                 loading={uploading.left}
             />
-            {photos.leftSide ? <Text style={styles.successText}>Left side photo uploaded</Text> : null}
+            {photos.leftSide ? <Text style={styles.successText}>{t("Left side photo uploaded")}</Text> : null}
 
             <UploadDocuments
-                insideText={uploading.right ? 'Uploading right side photo...' : 'Upload a photo of your vehicle\'s\nright side'}
+                insideText={uploading.right ? t("Uploading right side photo...") : t("Upload a photo of your vehicle's\nright side")}
                 onPress={() => onPressUpload('right')}
                 disabled={uploading.left || uploading.right}
                 loading={uploading.right}
                 style={{marginTop: spacing.lg}}
             />
-            {photos.rightSide ? <Text style={styles.successText}>Right side photo uploaded</Text> : null}
+            {photos.rightSide ? <Text style={styles.successText}>{t("Right side photo uploaded")}</Text> : null}
 
             {validationErrors?.vehiclePhoto ? (
-                <Text style={styles.errorText}>{validationErrors.vehiclePhoto}</Text>
+                <Text style={styles.errorText}>{t(validationErrors.vehiclePhoto)}</Text>
             ) : null}
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text style={styles.errorText}>{t(error)}</Text> : null}
         </View>
     );
 }

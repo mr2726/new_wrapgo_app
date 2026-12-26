@@ -1,25 +1,27 @@
+import {t} from '../../../i18n/translate';
 import * as Location from 'expo-location';
 
 export const LOCATION_TASK_NAME = 'wrapgo-background-location-task';
 export const LOCATION_QUEUE_STORAGE_KEY = 'wrapgo-location-update-queue';
 export const LOCATION_PERMISSION_REQUESTED_KEY = 'wrapgo-location-permission-requested';
-export const MAX_QUEUED_LOCATION_UPDATES = 3000;
+export const LOCATION_DRIVER_STORAGE_KEY = 'wrapgo-location-driver';
+export const MAX_QUEUED_LOCATION_UPDATES = 10000;
 
 export const LOCATION_TASK_OPTIONS = {
     accuracy: Location.Accuracy.High,
     activityType: Location.ActivityType.AutomotiveNavigation,
-    deferredUpdatesDistance: 250,
-    deferredUpdatesInterval: 60000,
+    deferredUpdatesDistance: 0,
+    deferredUpdatesInterval: 0,
     deferredUpdatesTimeout: 0,
-    distanceInterval: 25,
+    distanceInterval: 0,
     mayShowUserSettingsDialog: true,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
-    timeInterval: 15000,
+    timeInterval: 5000,
     foregroundService: {
         killServiceOnDestroy: false,
-        notificationTitle: 'WrapGo location tracking is active',
-        notificationBody: 'Driver GPS updates continue while the app is in the background.',
+        notificationTitle: t("WrapGo location tracking is active"),
+        notificationBody: t("Driver GPS updates continue while the app is in the background."),
         notificationColor: '#39FF14',
     },
 };

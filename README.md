@@ -45,6 +45,7 @@
    - Run: `npm test`
    - Run: `npx expo prebuild --clean`
    - Run: `eas build --platform ios` + `eas build --platform android`
+   - Current Android release: `1.2.2` (version code `9`). Build the Google Play AAB with `eas build --platform android --profile production`.
 
 3. **Ship Phase 2 to App Stores**
    - Submit iOS to App Store
@@ -72,6 +73,9 @@ Highlights:
 Latest patch updates:
 - `npm start` now runs Expo with `--dev-client` so local runtime matches native-module setup.
 - Home screen now loads driver profile via `useDriver()` Realtime hook (M20 migration complete).
+- Contract duration is shown in Upcoming; Home and Active show the per-driver start and end only after the assigned vehicle is wrapped. Apply `supabase/migrations/20261222_driver_contract_wrap_start.sql` to record the first `vehicles.wraped = true` transition and associate it with that driver's contract. Existing vehicles already wrapped without a recorded date remain undated until a verified timestamp is backfilled.
+- Driver verification status refreshes when the app returns to the foreground and every 15 seconds while pending; Home also offers **Refresh status**. Apply `supabase/migrations/20261222_enable_driver_realtime.sql` to enable `drivers` in Supabase Realtime.
+- Rejected drivers can retake only the front and back vehicle-registration photos from Home. Both photos are submitted together, move `drivers.status` back to `In Progress`, and show **Go to Home** on success. The database stores the same public document links as initial registration. Apply `supabase/migrations/20261222_resubmit_driver_documents.sql` for this atomic update and `supabase/migrations/20261222_resubmit_driver_documents_fix.sql` if the earlier migration was already deployed; apply `supabase/migrations/20261222_resubmit_driver_document_links.sql` to accept public links on existing installations.
 - Settings and SettingsContent now use `ScrollView` for safer small-screen layout behavior.
 - Personal Information screen was rebuilt as controlled form state with editable inputs, change detection, and conditional Save button.
 - Personal Information now loads from `useDriver()` hook via real-time updates (M20 migration complete).
@@ -145,7 +149,8 @@ Current working tree updates:
 	- removes user files from Storage, releases assigned fleet vehicles, and deletes driver contracts and location history
 	- deletes the driver profile and Auth user via the admin API
 - Home screen quality updates:
-	- renders loading state until both request and user data are available
+	- waits for the driver profile, not optional task or onboarding-preference requests
+	- retries briefly when a new registration profile is not visible yet, listens for profile inserts and updates, and shows a Retry button if no profile is found
 	- shows fallback avatar placeholder when selfie is missing
 	- uses safer optional chaining on user fields
 - Profile screen data fixes:
@@ -190,9 +195,9 @@ GPS and task system updates (July 2026):
 	- `src/components/service/location/sync.js`
 	- `src/components/service/location/tracking.js`
 - In development and standalone builds, app boot uses `LocationPermissionGate` until foreground and background location permissions, device location services, and tracking prerequisites are satisfied. Expo Go bypasses the tracking gate and does not start background tracking.
-- Added a new Supabase location table migration:
-	- `supabase/sql/20260717_driver_location_updates.sql`
-	- stores latest driver location payload keyed by `driver_email`.
+- Supabase location data:
+	- `supabase/migrations/20261223_fix_driver_location_tracking.sql` creates the GPS history table and authenticated ingestion RPC.
+	- `supabase/migrations/20261226_sync_driver_location_updates.sql` creates or updates `driver_location_updates` and keeps the latest accepted location there automatically for each driver; it also backfills the latest existing GPS point. Apply it after the location tracking migration. `driver_location_points` retains individual accepted points.
 - Added driver weekly GPS stats engine:
 	- `src/components/service/location/weeklyStats.js`
 	- computes driven distance and active hours from location batches
@@ -201,7 +206,7 @@ GPS and task system updates (July 2026):
 	- ignores stale point gaps longer than `0.5 h` to avoid counting offline/parked time as driving hours
 	- updates `current_week_distance`, `current_week_hourse`, and `weeklyStat`
 	- performs automatic week rollover based on Monday week start.
-- Service layer now uploads location batches and synchronizes `drivers` row location + weekly progress on each accepted update.
+- Service layer now uploads each GPS batch as it arrives and synchronizes `drivers` row location + weekly progress on each accepted update. Offline points remain queued and are retried when connectivity returns or the app returns to the foreground.
 - Service layer now also increments cumulative totals on every accepted GPS batch:
 	- `drivers.totaldistance`
 	- `drivers.zonehourse`
@@ -224,6 +229,12 @@ npm start
 ```
 
 Run `npm run android` again after changing native dependencies or app config so the dev client stays in sync.
+
+## Android live location tracking
+
+Tracking starts automatically when the signed-in driver has an active contract, including when the app opens or returns to the foreground. The app checks foreground location permission, notification permission on Android 13+, and device location services before starting; grant missing permissions when prompted or use **Start Live Tracking** in Settings to retry. Tracking does not auto-start without an active contract, and Android background-location permission is not requested. The ongoing low-importance notification cannot be dismissed while tracking is active and includes **Stop Tracking**; the same action is available from the single dynamic tracking button in Settings. An explicit stop is respected for that contract until the app process restarts or a new contract becomes active. The service is not restarted after process death and stops when the contract becomes inactive or the driver signs out. If Android denies foreground-service startup, reopen the app and retry.
+
+The local Expo module is in `modules/location-foreground`; its Android manifest declares the service and permissions and is merged into the app during prebuild. The service uses FusedLocationProviderClient with high accuracy and a configurable 15-second default interval (`LOCATION_TASK_OPTIONS.timeInterval`). Coordinates are not displayed in the UI. Pending coordinates are retained locally and synced when the authenticated driver is online. Android 14/API 34+ is the target; test the opt-in flow, notification Stop action, device GPS disabled, denied permissions, and process/background behavior on a device or emulator before release.
 
 ## Android production AAB (Google Play)
 
@@ -254,10 +265,16 @@ Output:
 
 ## Navigation
 
+### Development and tracking
+- [Development Build](#development-build)
+- [Android live location tracking](#android-live-location-tracking)
+- [Android production AAB (Google Play)](#android-production-aab-google-play)
+
 ### Design System
 - [Design System](#design-system)
 - [Theme Tokens](#theme-tokens)
 - [Fonts](#fonts)
+- [Localization](#localization)
 
 ### Components
 - [Components](#components)
@@ -340,6 +357,17 @@ Output:
 - [Git AutoPush Agent](#git-autopush-agent)
 - [Conventional Commit Push Skill](#conventional-commit-push-skill)
 - [.env Configuration](#env-configuration)
+
+## Localization
+
+Armenian (`hy`) is the default language; English (`en`) and Russian (`ru`) are also available. Open **Settings → Language** to switch immediately. The selection is stored in AsyncStorage under `wrapgo-language` and survives restarts and logout. It is not tied to a user account.
+
+- English copy: `src/i18n/en.json`
+- Armenian copy: `src/i18n/hy.json`
+- Russian copy: `src/i18n/ru.json`
+- Translation and language preference: `src/i18n/translate.js` and `src/i18n/index.js`
+- Use `t("English text", {parameter: value})` for visible strings and add the exact same key to all three JSON files. Keep placeholder names identical; names, emails and other user data should not be translated.
+- Armenian and Russian text use bundled Noto Sans Armenian and Noto Sans fonts respectively; English keeps the existing Lufga fonts.
 
 ## Design System
 
@@ -657,13 +685,14 @@ Path: src/components/ui/settingsButton.jsx
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | title | string | Yes | Button text shown next to the left icon |
+| subtitle | string | No | Optional secondary text aligned below the title |
 | onPress | function | Yes | Callback fired when button is pressed |
-| icon | string | No | Feather icon name for the left icon. Defaults to "settings" |
+| icon | string | No | Feather icon name for the left icon. Defaults to "settings"; "car" renders a Material Community car outline |
 
 Notes:
-- Left side renders icon + title.
+- Left side renders the icon and left-aligned title/subtitle, vertically centered in the button.
 - Right side always renders Feather `arrow-right` icon.
-- Component uses fixed dark style and full width.
+- Component uses a dark style, full width, and a minimum height that can grow for wrapped text.
 
 #### Example
 
@@ -983,6 +1012,7 @@ Path: src/Pages/Content/SettingsScreens/Settings.jsx
 Notes:
 - Renders settings actions through a `settingsContent` config array.
 - Includes navigation entries for Personal Information, Vehicle Information, and Fleet Code.
+- Includes **Language** with Armenian and English options; the selection is shown on the row and saved for future launches.
 - Uses `ScrollView` to avoid clipping on smaller screens.
 
 #### Example

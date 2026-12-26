@@ -1,0 +1,2 @@
+expo.modules.locationforeground
+drawable ic_live_tracking

@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Image} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Image} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 // Components
 import {LOGO} from '../../components/ui/LOGO';
@@ -13,8 +15,8 @@ export default function Page2() {
             </View>
             <View style={styles.TextContainer}>
                 <Image style={styles.chart} source={require('../../components/ui/imgs/onb_chart.png')} resizeMode="contain" />
-                <Text style={styles.title}>Get Paid Per Kilometer with <LOGO /></Text>
-                <Text style={styles.description}>Track your earnings in real-time.The more you drive, the more you earn.</Text>
+                <Text style={styles.title}>{t("Get Paid Per Kilometer with")} <LOGO /></Text>
+                <Text style={styles.description}>{t("Track your earnings in real-time.The more you drive, the more you earn.")}</Text>
             </View>
         </View>
     );

@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, ScrollView} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, ScrollView} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors} from '../../styles/theme';
 
@@ -13,6 +15,7 @@ import Profile from './Profile';
 import SettingsContent from './SettingsScreens/SettingsContent';
 import Contracts from './Contracts';
 import Payment from './Payment';
+import RejectedVehicleDocuments from '../Verefiacation/RejectedVehicleDocuments';
 // ----------------------------------------------------------
 
 export default function ContentPage({onLogout, onAccountDeleted}) {
@@ -32,15 +35,16 @@ export default function ContentPage({onLogout, onAccountDeleted}) {
                 )}
                 {localPage === "contracts" && <Contracts setLocalPage={setLocalPage} />}
                 {localPage === "wallet" && <Payment setLocalPage={setLocalPage} />}
+                {localPage === "verification-documents" && <RejectedVehicleDocuments setLocalPage={setLocalPage} />}
             </View>
 
-            {!keyboardVisible && (
+            {!keyboardVisible && localPage !== 'verification-documents' && (
                 <Menu
                     items={[
-                        { title: 'Home', img: 'Home', target: "home" },
-                        { title: 'Contract', img: 'Settings', target: "contracts" },
-                        { title: 'Wallet', img: 'Info', target: "wallet" },
-                        { title: 'Profile', img: 'User', target: "profile" },
+                        { title: t("Home"), img: 'Home', target: "home" },
+                        { title: t("Contract"), img: 'Settings', target: "contracts" },
+                        { title: t("Wallet"), img: 'Info', target: "wallet" },
+                        { title: t("Profile"), img: 'User', target: "profile" },
                     ]}
                     onSelect={(item) => setLocalPage(item.target)}
                     current = {localPage}

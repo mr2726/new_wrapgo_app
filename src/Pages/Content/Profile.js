@@ -1,4 +1,6 @@
-import {View, Text, Image, StyleSheet, Pressable, ScrollView, Alert} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Image, StyleSheet, Pressable, ScrollView, Alert} from 'react-native';
+import {Text} from '../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, radius, spacing, typography} from '../../styles/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -74,9 +76,9 @@ export default function Profile ({setLocalPage}) {
 
     const getTimeGreeting = () => {
         const hour = new Date().getHours();
-        if (hour < 12) return 'Good Morning';
-        if (hour < 18) return 'Good Afternoon';
-        return 'Good Evening';
+        if (hour < 12) return t("Good Morning");
+        if (hour < 18) return t("Good Afternoon");
+        return t("Good Evening");
     };
 
     const updateSelfie = React.useCallback(async (uri) => {
@@ -84,7 +86,7 @@ export default function Profile ({setLocalPage}) {
         try {
             const {data: {user}} = await supabase.auth.getUser();
             if (!user) {
-                throw new Error('User not authenticated');
+                throw new Error(t("User not authenticated"));
             }
 
             let selfieUrl = null;
@@ -124,7 +126,7 @@ export default function Profile ({setLocalPage}) {
             }
         } catch (error) {
             console.error('Error picking image from library:', error);
-            Alert.alert('Upload failed', 'Could not choose photo. Please try again.');
+            Alert.alert(t("Upload failed"), t("Could not choose photo. Please try again."));
         }
     }, [updateSelfie]);
 
@@ -146,26 +148,26 @@ export default function Profile ({setLocalPage}) {
             }
         } catch (error) {
             console.error('Error taking image with camera:', error);
-            const errorMessage = String(error?.message || 'Unknown camera error');
+            const errorMessage = String(error?.message || t("Unknown camera error"));
             Alert.alert(
-                'Camera failed',
-                `Could not take photo. ${errorMessage}`
+                t("Camera failed"),
+                t("Could not take photo. {error}", {error: t(errorMessage)})
             );
         }
     }, [updateSelfie]);
 
     const handleRemovePhoto = React.useCallback(() => {
-        Alert.alert('Remove photo', 'Are you sure you want to remove current photo?', [
-            {text: 'Cancel', style: 'cancel'},
+        Alert.alert(t("Remove photo"), t("Are you sure you want to remove current photo?"), [
+            {text: t("Cancel"), style: 'cancel'},
             {
-                text: 'Remove',
+                text: t("Remove"),
                 style: 'destructive',
                 onPress: async () => {
                     try {
                         await updateSelfie(null);
                     } catch (error) {
                         console.error('Error removing profile photo:', error);
-                        Alert.alert('Remove failed', 'Could not remove photo. Please try again.');
+                        Alert.alert(t("Remove failed"), t("Could not remove photo. Please try again."));
                     }
                 },
             },
@@ -181,7 +183,7 @@ export default function Profile ({setLocalPage}) {
         <>
             <ScrollView contentContainerStyle={{paddingBottom: spacing.lg}} showsVerticalScrollIndicator={false}>
                 <View style={styles.topControll}>
-                    <TopControl setLocalPage={setLocalPage} title="My Profile" additionalBTN="settings" switchTo="home"/>
+                    <TopControl setLocalPage={setLocalPage} title={t("My Profile")} additionalBTN="settings" switchTo="home"/>
                 </View>
                 <View style={styles.profileContent}>
                     <View style={styles.profileHeaderRow}>
@@ -198,24 +200,24 @@ export default function Profile ({setLocalPage}) {
                             </Pressable>
                         </View>
                         <View style={styles.headerText}>
-                            <Text style={styles.text}>{getTimeGreeting()} {userData?.name}</Text>
+                            <Text style={styles.text}>{t(getTimeGreeting())} {userData?.name}</Text>
                             <View style={{display: "flex", flexDirection: "row", alignItems: "center", gap: 5}}>
                                 <Feather name="star" size={14} color={colors.accent} style={{marginRight: 5, marginTop: 5}} />
-                                <Text style={styles.text}>{score}%</Text>
+                                <Text style={styles.text}>{t(score)}%</Text>
                             </View>
                         </View>
                     </View>
                     <ScoreBreakdown safety={safety} acceptance={acceptance} activity={activity}/>
                     <View style={styles.metricsRow}>
-                        <ProfileInfoBlock title="Distance" value={`${totalDistance.toFixed(1)} km`} description={`AVG ${avgDistancePerDay} km/day`}/>
-                        <ProfileInfoBlock title="Zone Hours" value={`${totalZoneHours.toFixed(1)} h`} description={`AVG ${avgZoneHoursPerDay} h/day`}/>
+                        <ProfileInfoBlock title={t("Distance")} value={t("{value} km", {value: totalDistance.toFixed(1)})} description={t("AVG {value} km/day", {value: avgDistancePerDay})}/>
+                        <ProfileInfoBlock title={t("Zone Hours")} value={t("{value} h", {value: totalZoneHours.toFixed(1)})} description={t("AVG {value} h/day", {value: avgZoneHoursPerDay})}/>
                     </View>
                 </View>
                 <View style={{marginTop: 10}}>
                     <SegmentedControl_ 
                         options={[
-                            { label: 'Distance', value: 'distance' },
-                            { label: 'Hours', value: 'hours' },
+                            { label: t("Distance"), value: 'distance' },
+                            { label: t("Hours"), value: 'hours' },
                         ]}
                         value={chartState}
                         onValueChange={(value) => setChartState(value)}

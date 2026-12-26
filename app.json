@@ -2,7 +2,7 @@
   "expo": {
     "name": "WrapGo",
     "slug": "wrapgo_application",
-    "version": "1.0.0",
+    "version": "1.2.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -33,17 +33,12 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
       ],
-<<<<<<< HEAD
       "package": "com.wrapgo.app",
-      "versionCode": 1
-=======
-      "package": "com.azngload.wrapgo_application",
-      "versionCode": 2
->>>>>>> 108ecb54ce857fb00cdf448ddfd2bdeb976ad76e
+      "versionCode": 9
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -57,10 +52,11 @@
           "locationAlwaysAndWhenInUsePermission": "Allow WrapGo to access your location all the time so driver trips continue when the app is minimized, locked, or reopened later.",
           "locationAlwaysPermission": "Allow WrapGo to access your location all the time so driver trips continue in the background.",
           "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
         }
       ],
+      "./plugins/withAndroidLocationForeground",
       [
         "expo-image-picker",
         {
@@ -77,6 +73,12 @@
           "recordAudioAndroid": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fad7b0c4-4d47-4938-9420-1544442e6332"
+      }
+    },
+    "owner": "azngload"
   }
 }

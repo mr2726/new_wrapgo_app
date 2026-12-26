@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet} from 'react-native';
+import {t} from '../../../i18n/translate';
+import {View, StyleSheet} from 'react-native';
+import {Text} from '../../../components/ui/LocalizedText';
 import React from 'react';
 import {colors, spacing, typography} from '../../../styles/theme';
 import {Feather} from '@expo/vector-icons';
@@ -64,10 +66,10 @@ export default function OTPScreen({setLocalPage, setPage}) {
     const handleSubmit = () => {
         if (buttonState === 'reset') {
             if (password.password !== password.confirmPassword) {
-                setPasswordError({error: true, message: 'Passwords do not match'});
+                setPasswordError({error: true, message: t("Passwords do not match")});
                 return;
             } else if (password.password.length < 8) {
-                setPasswordError({error: true, message: 'Password must be at least 8 characters long'});
+                setPasswordError({error: true, message: t("Password must be at least 8 characters long")});
                 return;
             } else {
                 setPasswordError({error: false, message: ''});
@@ -80,7 +82,7 @@ export default function OTPScreen({setLocalPage, setPage}) {
                     setRecovering(false);
                 })
                 .catch((error) => {
-                    setPasswordError({error: true, message: error?.message || 'Could not change the password.'});
+                    setPasswordError({error: true, message: error?.message || t("Could not change the password.")});
                     setRecovering(false);
                 });
             return;
@@ -88,7 +90,7 @@ export default function OTPScreen({setLocalPage, setPage}) {
 
         if (buttonState === 'getOTP') {
             if (!email.trim()) {
-                setEmailError({error: true, message: 'Email is required'});
+                setEmailError({error: true, message: t("Email is required")});
                 return;
             }
             sendOTP(email)
@@ -107,7 +109,7 @@ export default function OTPScreen({setLocalPage, setPage}) {
         if (buttonState === 'verify') {
             const otpValue = Object.values(otp).join('');
             if (otpValue.length < 6) {
-                setCodeError({error: true, message: 'Please enter a valid 6-digit OTP'});
+                setCodeError({error: true, message: t("Please enter a valid 6-digit OTP")});
                 return;
             } else {
                 setCodeError({error: false, message: ''});
@@ -121,12 +123,12 @@ export default function OTPScreen({setLocalPage, setPage}) {
                         setOtp({input1: '', input2: '', input3: '', input4: '', input5: '', input6: ''});
                         setPasswordError({error: false, message: ''});
                     } else {
-                        setCodeError({error: true, message: 'Invalid OTP. Please try again.'});
+                        setCodeError({error: true, message: t("Invalid OTP. Please try again.")});
                         setRecovering(false);
                     }
                 })
                 .catch((error) => {
-                    setCodeError({error: true, message: 'An error occurred. Please try again.'});
+                    setCodeError({error: true, message: t("An error occurred. Please try again.")});
                     setRecovering(false);
                 });
             return;
@@ -137,7 +139,7 @@ export default function OTPScreen({setLocalPage, setPage}) {
         <View style={styles.screen}>
             <View style={{position: "relative", height: 50, marginBottom: 20}}>
                 <TopControl 
-                    title="Verify Code" 
+                    title={t("Verify Code")}
                     switchTo="signin"
                     setLocalPage={async (target) => {
                         if (buttonState !== 'getOTP') await supabase.auth.signOut();
@@ -147,14 +149,14 @@ export default function OTPScreen({setLocalPage, setPage}) {
                 />
             </View>
             <FormScroll>
-                <Text style={styles.text}>Enter your email address below and we’ll send you a 6-digit OTP code.</Text>
+                <Text style={styles.text}>{t("Enter your email address below and we’ll send you a 6-digit OTP code.")}</Text>
 
                 <Input_ 
                     value={email} 
                     onChangeText={(value) => setEmail(value)} 
-                    label="Email address"
+                    label={t("Email address")}
                     error={emailError.error}
-                    errorText={emailError.message}
+                    errorText={t(emailError.message)}
                     icon={<Feather name="mail" size={20} color={colors.icons} />}
                     type="email-address"
                     autoCapitalize="none"
@@ -176,21 +178,21 @@ export default function OTPScreen({setLocalPage, setPage}) {
                             <Input_ 
                                 value={password.password}
                                 onChangeText={(value) => setPassword({...password, password: value})}
-                                label="New Password"
+                                label={t("New Password")}
                                 isPassword={true}
                                 icon={<Feather name="lock" size={20} color={colors.icons} />}
                                 error={passwordError.error}
-                                errorText={passwordError.message}
+                                errorText={t(passwordError.message)}
                             />
                             <Input_ 
                                 value={password.confirmPassword}
                                 onChangeText={(value) => setPassword({...password, confirmPassword: value})}
-                                label="Confirm New Password"
+                                label={t("Confirm New Password")}
                                 isPassword={true}
                                 icon={<Feather name="lock" size={20} color={colors.icons} />}
                                 style={{marginBottom: spacing.xl}}
                                 error={passwordError.error}
-                                errorText={passwordError.message}
+                                errorText={t(passwordError.message)}
                             />
                         </>
                     )
@@ -198,16 +200,16 @@ export default function OTPScreen({setLocalPage, setPage}) {
                 <Button_ 
                     title={
                         buttonState === "getOTP" 
-                        ? "Send OTP Code"
+                        ? t("Send OTP Code")
                         : buttonState === "verify" 
-                        ? "Verify OTP"
-                        : "Reset Password"
+                        ? t("Verify OTP")
+                        : t("Reset Password")
                     } 
                     onPress={handleSubmit} 
                 />
                 {buttonState === 'verify' && (
                     <Button_ 
-                        title={resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend OTP"}
+                        title={resendCooldown > 0 ? t("Resend in {seconds}s", {seconds: resendCooldown}) : t("Resend OTP")}
                         onPress={handleResendOTP}
                         disabled={resendCooldown > 0}
                         style={{marginTop: spacing.md, backgroundColor: colors.surfaceMuted}}

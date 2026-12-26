@@ -1,3 +1,4 @@
+import {t} from '../i18n/translate';
 import {View, StyleSheet} from 'react-native';
 import React from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -48,10 +49,10 @@ export default function Content({isLogined}) {
 
     return (
         <View style={[styles.screen, {
-            paddingTop: insets.top,
+            paddingTop: page === 'onboarding' ? 0 : insets.top,
             paddingBottom: insets.bottom,
-            paddingLeft: insets.left + 16,
-            paddingRight: insets.right + 16,
+            paddingLeft: page === 'onboarding' ? 0 : insets.left + 16,
+            paddingRight: page === 'onboarding' ? 0 : insets.right + 16,
         }]}>
             {page === "onboarding" && <OnboardingContent setPage={setPage} />}
             {page === "signupandsignin" && (
@@ -61,7 +62,7 @@ export default function Content({isLogined}) {
                     initialLocalPage={authInitialScreen}
                 />
             )}
-            {page === "success" && <Success title="Success" description="Your account has been created successfully!" />}
+            {page === "success" && <Success title={t("Success")} description={t("Your account has been created successfully!")} />}
             {page === "verification" && <VereficationContent setPage={setPage} signUpInfo={signUpInfo} />}
             {page === "content" && (
                 <ContentPage

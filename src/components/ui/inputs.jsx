@@ -1,4 +1,6 @@
-import {TextInput, View, Text, Pressable} from 'react-native';
+import {t} from '../../i18n/translate';
+import {View, Pressable} from 'react-native';
+import {TextInput, Text} from './LocalizedText';
 import React, {useState} from 'react';
 import { Feather } from '@expo/vector-icons';
 import {colors, radius, spacing, typography} from '../../styles/theme';
@@ -51,7 +53,7 @@ export const Input_ = ({
   const isActive = isFocused;
   const hasError = Boolean(error);
   const resolvedErrorText =
-    typeof error === 'string' ? error : errorText || 'Input error';
+    typeof error === 'string' ? error : errorText || t("Input error");
 
   const inputStateStyle = hasError
     ? {
@@ -92,7 +94,7 @@ export const Input_ = ({
             fontSize: typography.sizeLg,
             fontFamily: typography.familyRegular,
           }}>
-          {labelText}
+          {t(labelText)}
         </Text>
       )}
 
@@ -178,7 +180,7 @@ export const Input_ = ({
             fontSize: typography.sizeSm + 1,
             fontFamily: typography.familyRegular,
           }}>
-          {resolvedErrorText}
+          {t(resolvedErrorText)}
         </Text>
       )}
     </View>

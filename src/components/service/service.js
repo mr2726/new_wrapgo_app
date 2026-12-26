@@ -1,9 +1,11 @@
+import {getLanguage, LANGUAGE_STORAGE_KEY, t} from '../../i18n/translate';
 import {supabase} from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as ImageManipulator from 'expo-image-manipulator';
 import {buildWeeklyStatsUpdate} from './location/weeklyStats';
-import {LOCATION_QUEUE_STORAGE_KEY, LOCATION_TASK_NAME} from './location/constants';
+import {LOCATION_DRIVER_STORAGE_KEY, LOCATION_QUEUE_STORAGE_KEY, LOCATION_TASK_NAME} from './location/constants';
+import {DRIVER_STATUS} from '../../utils/driverStatus';
 
 const STORAGE_BUCKET = 'documents';
 const VEHICLE_DOCS_PREFIX = 'vehicle-documents';
@@ -16,15 +18,27 @@ const getServiceVisitRegistrationStorageKey = ({email, contractId}) => {
     const normalizedContractId = contractId == null ? '' : String(contractId).trim();
 
     if (!normalizedEmail || !normalizedContractId) {
-        throw new Error('Driver email and contract ID are required to register a service visit.');
+        throw new Error(t("Driver email and contract ID are required to register a service visit."));
     }
 
     return `${SERVICE_VISIT_REGISTRATION_KEY}:${encodeURIComponent(normalizedEmail)}:${encodeURIComponent(normalizedContractId)}`;
 };
 
-export const hasRegisteredServiceVisit = async ({contractId}) => {
+export const getRegisteredServiceVisit = async ({contractId}) => {
+   if (contractId == null) return null;
+   const userId = await requireAuthUserId();
+   const {data, error} = await supabase.from('service_visits')
+     .select('id, service_id, visit_at').eq('contract_id', contractId).eq('user_id', userId)
+     .order('created_at', {ascending: false}).limit(1).maybeSingle();
+   if (error) throw error;
+   return data || null;
+ };
+
+ export const hasRegisteredServiceVisit = async ({contractId}) => {
+  if (contractId == null) return false;
+  const userId = await requireAuthUserId();
   const {count, error} = await supabase.from('service_visits')
-    .select('id', {count: 'exact', head: true}).eq('contract_id', contractId);
+    .select('id', {count: 'exact', head: true}).eq('contract_id', contractId).eq('user_id', userId);
   if (error) throw error;
   return (count ?? 0) > 0;
 };
@@ -54,16 +68,16 @@ const normalizeWeeklyStat = (weeklyStat) => {
 
 const createEmptyWeeklyStat = () => ({
     hours: [
-        {data: '0 h', label: 'Week 1', value: 0},
-        {data: '0 h', label: 'Week 2', value: 0},
-        {data: '0 h', label: 'Week 3', value: 0},
-        {data: '0 h', label: 'Week 4', value: 0},
+        {data: '0 h', label: t("Week 1"), value: 0},
+        {data: '0 h', label: t("Week 2"), value: 0},
+        {data: '0 h', label: t("Week 3"), value: 0},
+        {data: '0 h', label: t("Week 4"), value: 0},
     ],
     distance: [
-        {data: '0km', label: 'Week 1', value: 0},
-        {data: '0km', label: 'Week 2', value: 0},
-        {data: '0km', label: 'Week 3', value: 0},
-        {data: '0km', label: 'Week 4', value: 0},
+        {data: '0km', label: t("Week 1"), value: 0},
+        {data: '0km', label: t("Week 2"), value: 0},
+        {data: '0km', label: t("Week 3"), value: 0},
+        {data: '0km', label: t("Week 4"), value: 0},
     ],
 });
 
@@ -102,16 +116,20 @@ const cacheLatestDriverLocation = async (latitude, longitude, timestamp) => {
 
 const stopBackgroundLocationTracking = async () => {
     try {
-        const trackingStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
-
-        if (trackingStarted) {
-            await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+        if (require('react-native').Platform.OS === 'android') {
+            const {default: getAndroidTracking} = require('./location/native');
+            getAndroidTracking()?.stopTracking(false);
+            getAndroidTracking()?.clearLocations();
+        } else {
+            const trackingStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+            if (trackingStarted) await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
         }
     } catch (error) {
         console.warn('Failed to stop background location tracking:', error);
     }
 
     await AsyncStorage.removeItem(LOCATION_QUEUE_STORAGE_KEY);
+    await AsyncStorage.removeItem(LOCATION_DRIVER_STORAGE_KEY);
 };
 
 const getCurrentDriverContext = async () => {
@@ -243,16 +261,16 @@ export async function finalizeAuthAccount(email, password) {
 
 const DEFAULT_WEEKLY_STAT = {
     hours: [
-        {data: '0 h', label: 'Week 1', value: 0},
-        {data: '0 h', label: 'Week 2', value: 0},
-        {data: '0 h', label: 'Week 3', value: 0},
-        {data: '0 h', label: 'Week 4', value: 0},
+        {data: '0 h', label: t("Week 1"), value: 0},
+        {data: '0 h', label: t("Week 2"), value: 0},
+        {data: '0 h', label: t("Week 3"), value: 0},
+        {data: '0 h', label: t("Week 4"), value: 0},
     ],
     distance: [
-        {data: '0km', label: 'Week 1', value: 0},
-        {data: '0km', label: 'Week 2', value: 0},
-        {data: '0km', label: 'Week 3', value: 0},
-        {data: '0km', label: 'Week 4', value: 0},
+        {data: '0km', label: t("Week 1"), value: 0},
+        {data: '0km', label: t("Week 2"), value: 0},
+        {data: '0km', label: t("Week 3"), value: 0},
+        {data: '0km', label: t("Week 4"), value: 0},
     ],
 };
 
@@ -280,7 +298,7 @@ export async function finalizeDriverRegistration(userId, payload) {
         dateofbirsday: payload.birthDate,
         carid: payload.otp,
         selfie: payload.selfie || null,
-        status: 'In Progress',
+        status: DRIVER_STATUS.IN_PROGRESS,
     };
 
     if (existing) {
@@ -329,7 +347,7 @@ export async function saveDriverData(userId, fullName, email) {
             lan: null,
             phone: null,
             kmtoday: 0,
-            status: 'Pending',
+            status: DRIVER_STATUS.IN_PROGRESS,
             email: email,
             carid: null,
             fleet: null,
@@ -340,16 +358,16 @@ export async function saveDriverData(userId, fullName, email) {
             dateofbirsday: null,
             weeklyStat: {
                 "hours": [
-                    {"data": "0 h","label": "Week 1","value": 0},
-                    {"data": "0 h","label": "Week 2","value": 0},
-                    {"data": "0 h","label": "Week 3","value": 0},
-                    {"data": "0 h","label": "Week 4","value": 0}
+                    {"data": "0 h","label": t("Week 1"),"value": 0},
+                    {"data": "0 h","label": t("Week 2"),"value": 0},
+                    {"data": "0 h","label": t("Week 3"),"value": 0},
+                    {"data": "0 h","label": t("Week 4"),"value": 0}
                 ],
                 "distance": [
-                    {"data": "0km","label": "Week 1","value": 0},
-                    {"data": "0km","label": "Week 2","value": 0},
-                    {"data": "0km","label": "Week 3","value": 0},
-                    {"data": "0km","label": "Week 4","value": 0}
+                    {"data": "0km","label": t("Week 1"),"value": 0},
+                    {"data": "0km","label": t("Week 2"),"value": 0},
+                    {"data": "0km","label": t("Week 3"),"value": 0},
+                    {"data": "0km","label": t("Week 4"),"value": 0}
                 ]
             },
             score: {
@@ -370,14 +388,26 @@ export async function saveDriverData(userId, fullName, email) {
 export async function getVehicleDataByOTP(code) {
     const {data, error} = await supabase.rpc('lookup_vehicle', {code});
     if (error) throw error;
-    if (!data?.length) throw new Error('Invite code not found or already used.');
+    if (!data?.length) throw new Error(t("Invite code not found or already used."));
     return data[0];
 }
 
-export async function getMyVehicle() {
-    const {data: {user}} = await supabase.auth.getUser();
-    const {data, error} = await supabase.from('vehicles')
-        .select('mark, model, year, plate, invite_code').eq('signeddriveremail', user.email).maybeSingle();
+export async function getMyVehicle(email, inviteCode) {
+    if (!email) {
+        const {data: {user}, error: authError} = await supabase.auth.getUser();
+        if (authError) throw authError;
+        email = user?.email;
+    }
+    if (!email) throw new Error(t("Please sign in again to view your vehicle."));
+    const lookup = (columns) => {
+        let query = supabase.from('vehicles').select(columns).eq('signeddriveremail', email);
+        if (inviteCode != null && inviteCode !== '') query = query.eq('invite_code', inviteCode);
+        return query.order('created_at', {ascending: false}).limit(1).maybeSingle();
+    };
+    let {data, error} = await lookup('mark, model, year, plate, invite_code, wraped, wraped_at');
+    if (error && (error.code === '42703' || error.code === 'PGRST204') && String(error.message || '').includes('wraped_at')) {
+        ({data, error} = await lookup('mark, model, year, plate, invite_code, wraped'));
+    }
     if (error) throw error;
     return data;
 }
@@ -392,7 +422,7 @@ export async function uploadImageToStorage({
     const small = await ImageManipulator.manipulateAsync(
         uri, [{resize: {width: 1600}}], {compress: 0.7, format: ImageManipulator.SaveFormat.JPEG});
     const response = await fetch(small.uri);
-    if (!response.ok) throw new Error('Could not read the selected image.');
+    if (!response.ok) throw new Error(t("Could not read the selected image."));
     const body = await response.arrayBuffer();
 
     const {error} = await supabase.storage
@@ -431,7 +461,7 @@ export async function updateDriverData(updatedData) {
             lat: null,
             lan: null,
             kmtoday: 0,
-            status: 'In Progress',
+            status: DRIVER_STATUS.IN_PROGRESS,
             carid: updatedData.otp,
             fleet: null,
             zonehourse: 0,
@@ -467,6 +497,22 @@ export async function updateVehicleData(vehicleId, updatedData) {
     return data;
 }
 
+export async function resubmitDriverDocuments({frontView, backView}) {
+    if (!frontView || !backView) {
+        throw new Error(t("Take photos of the front and back of your vehicle registration."));
+    }
+
+    const {data, error} = await supabase.rpc('resubmit_driver_documents', {
+        p_front: frontView,
+        p_back: backView,
+    });
+    if (error) throw error;
+
+    const driver = Array.isArray(data) ? data[0] : data;
+    if (!driver) throw new Error(t("Your documents could not be submitted. Please try again."));
+    return driver;
+}
+
 // Update Personal Information in drivers table after changing in the settings screen.
 // The drivers row is matched by the authenticated user's id (drivers.userid), never by
 // the new email (which doesn't exist in the table yet -- that was the cause of PGRST116).
@@ -483,12 +529,12 @@ export async function updatePersonalInfo(updatedData) {
 
     const currentUser = authData?.user;
     if (!currentUser?.id) {
-        throw new Error('You are not signed in. Please sign in again.');
+        throw new Error(t("You are not signed in. Please sign in again."));
     }
 
     const newEmail = String(updatedData.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-        throw new Error('Please enter a valid email address.');
+        throw new Error(t("Please enter a valid email address."));
     }
     const emailChanged = newEmail.toLowerCase() !== String(currentUser.email || '').toLowerCase();
 
@@ -502,7 +548,7 @@ export async function updatePersonalInfo(updatedData) {
         throw existingError;
     }
     if (!existingRow) {
-        throw new Error('Your driver profile was not found (or access is blocked by security rules). Email was not changed.');
+        throw new Error(t("Your driver profile was not found (or access is blocked by security rules). Email was not changed."));
     }
 
     let authEmail = currentUser.email || newEmail;
@@ -529,11 +575,11 @@ export async function updatePersonalInfo(updatedData) {
 
     const partialNote = emailChanged
         ? (emailChangePending
-            ? ' A confirmation email was sent, but your profile was not saved.'
-            : ' Your login email was changed, but your profile was not saved. Tap Save again to retry.')
+            ? t(" A confirmation email was sent, but your profile was not saved.")
+            : t(" Your login email was changed, but your profile was not saved. Tap Save again to retry."))
         : '';
     if (updateError) {
-        throw new Error(`${updateError.message || 'Profile update failed.'}${partialNote}`);
+        throw new Error(`${updateError.message || t("Profile update failed.")}${partialNote}`);
     }
     if (!updatedRows || updatedRows.length !== 1) {
         throw new Error(`Profile record was not updated.${partialNote}`);
@@ -569,7 +615,7 @@ export async function syncDriverEmailWithAuth() {
 const requireAuthUserId = async () => {
     const context = await getCurrentDriverContext();
     if (!context?.userId) {
-        throw new Error('You are not signed in. Please sign in again.');
+        throw new Error(t("You are not signed in. Please sign in again."));
     }
     return context.userId;
 };
@@ -586,7 +632,7 @@ const updateCurrentDriverRow = async (userId, values) => {
         throw error;
     }
     if (!data || data.length !== 1) {
-        throw new Error('Driver profile was not updated (record missing or access denied).');
+        throw new Error(t("Driver profile was not updated (record missing or access denied)."));
     }
 
     await cacheUserData(data[0]);
@@ -688,7 +734,7 @@ export async function uploadDriverLocationUpdates(locationUpdates) {
     const driverContext = await getCurrentDriverContext();
 
     if (!driverContext?.userId && !driverContext?.email) {
-        throw new Error('No authenticated driver is available for location upload yet.');
+        throw new Error(t("No authenticated driver is available for location upload yet."));
     }
 
     const latestUpdate = sortedUpdates[sortedUpdates.length - 1];
@@ -706,7 +752,7 @@ export async function uploadDriverLocationUpdates(locationUpdates) {
     };
 
     if (!row.driver_email) {
-        throw new Error('Driver email is required to upsert the latest location row.');
+        throw new Error(t("Driver email is required to upsert the latest location row."));
     }
 
     const {data: existingRow, error: existingRowError} = await supabase
@@ -828,14 +874,31 @@ export async function uploadDriverLocationUpdates(locationUpdates) {
     return {uploaded: 1};
 }
 
-// Phase 3: C5 replacement - simplified upload using ingest_location_batch
-// This replaces the complex implementation above when backend supports it.
-// To activate: set USE_INGEST_LOCATION_BATCH = true
 export async function uploadDriverLocationUpdatesV3(locationUpdates) {
-  if (!Array.isArray(locationUpdates) || locationUpdates.length === 0) return {uploaded: 0};
-  const {error} = await supabase.rpc('ingest_location_batch', {points: locationUpdates});
-  if (error) throw error;
-  return {uploaded: locationUpdates.length};
+    if (!Array.isArray(locationUpdates) || locationUpdates.length === 0) return {uploaded: 0};
+
+    const {data, error} = await supabase.rpc('ingest_location_batch', {points: locationUpdates});
+    if (error) {
+        if (error.code === 'PGRST202') {
+            throw new Error(t("Location tracking database function is missing. Apply the 20261223_fix_driver_location_tracking.sql migration."));
+        }
+        throw error;
+    }
+
+    const latest = locationUpdates.reduce((result, update) => {
+        if (update?.mocked || (update?.accuracy != null && update.accuracy > 50) ||
+            !Number.isFinite(update?.latitude) || !Number.isFinite(update?.longitude) ||
+            !Number.isFinite(Number(update?.timestamp))) return result;
+        return !result || Number(update.timestamp) > Number(result.timestamp) ? update : result;
+    }, null);
+    if (latest) {
+        try {
+            await cacheLatestDriverLocation(latest.latitude, latest.longitude, latest.timestamp);
+        } catch (error) {
+            console.warn('Location updates were saved but the local map cache could not be updated:', error);
+        }
+    }
+    return {uploaded: data ?? locationUpdates.length};
 }
 
 // Get Tasks
@@ -853,14 +916,14 @@ export async function uploadDriverLocationUpdatesV3(locationUpdates) {
 export const getTasks = async () => {
     const {data, error} = await supabase
         .from('tasks')
-        .select('id, created_at, task_name, task_target, task_value_column_name')
+        .select('id, created_at, task_name, task_name_ru, task_name_hy, task_target, task_value_column_name')
         .order('created_at', {ascending: false});
 
     if (error) {
         const message = String(error.message || '').toLowerCase();
 
         if (message.includes('relation') && message.includes('tasks')) {
-            throw new Error('Table "tasks" does not exist in Supabase.');
+            throw new Error(t("Table \"tasks\" does not exist in Supabase."));
         }
 
         throw error;
@@ -884,13 +947,24 @@ export const getCampaignById = async (campaignId) => {
         const message = String(error.message || '').toLowerCase();
 
         if (message.includes('relation') && message.includes('campaigns')) {
-            throw new Error('Table "campaigns" does not exist in Supabase.');
+            throw new Error(t("Table \"campaigns\" does not exist in Supabase."));
         }
 
         throw error;
     }
 
     return data || null;
+};
+
+export const getVehicleWrapPhotos = async (inviteCode) => {
+    if (!inviteCode) throw new Error(t("Vehicle invite code is required to load wrap photos."));
+    const {data, error} = await supabase.from('vehicles')
+        .select('left_img, right_img')
+        .eq('invite_code', inviteCode)
+        .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error(t("Could not find your vehicle to check wrap photos."));
+    return data;
 };
 
 export const updateVehicleWrapPhotos = async ({
@@ -901,7 +975,7 @@ export const updateVehicleWrapPhotos = async ({
     contractId,
 }) => {
     if (!inviteCode) {
-        throw new Error('Invite code is required to update vehicle wrap photos.');
+        throw new Error(t("Invite code is required to update vehicle wrap photos."));
     }
 
     const vehiclePayload = {};
@@ -915,7 +989,7 @@ export const updateVehicleWrapPhotos = async ({
     }
 
     if (Object.keys(vehiclePayload).length === 0) {
-        throw new Error('At least one photo URL is required to update vehicle wrap photos.');
+        throw new Error(t("At least one photo URL is required to update vehicle wrap photos."));
     }
 
     const {data: vehicleData, error: vehicleError} = await supabase
@@ -929,10 +1003,13 @@ export const updateVehicleWrapPhotos = async ({
         const message = String(vehicleError.message || '').toLowerCase();
 
         if (message.includes('relation') && message.includes('vehicles')) {
-            throw new Error('Table "vehicles" does not exist in Supabase.');
+            throw new Error(t("Table \"vehicles\" does not exist in Supabase."));
         }
 
         throw vehicleError;
+    }
+    if (!vehicleData) {
+        throw new Error(t("Could not update the vehicle photos. Please check your vehicle and try again."));
     }
 
     const isBothSidesUploaded = Boolean(leftImageUrl) && Boolean(rightImageUrl);
@@ -941,7 +1018,7 @@ export const updateVehicleWrapPhotos = async ({
 
     if (isBothSidesUploaded && driverEmail) {
         if (contractId == null) {
-            throw new Error('Contract ID is required to activate wrap contract.');
+            throw new Error(t("Contract ID is required to activate wrap contract."));
         }
 
         const signedAtIso = new Date().toISOString();
@@ -958,6 +1035,9 @@ export const updateVehicleWrapPhotos = async ({
 
         if (signedContractError) {
             throw signedContractError;
+        }
+        if (!signedContractRow) {
+            throw new Error(t("Could not update the contract status. Please try again."));
         }
 
         signedContractData = signedContractRow || null;
@@ -992,7 +1072,7 @@ export const updateVehicleWrapPhotos = async ({
 // Calls submit_wrap_photos to atomically update vehicle and contract in one transaction
 // To activate: call this instead of updateVehicleWrapPhotos when backend supports it
 export const submitWrapPhotosV3 = async ({contractId, leftPath, rightPath}) => {
-  if (!leftPath || !rightPath) throw new Error('Both photos are required');
+  if (!leftPath || !rightPath) throw new Error(t("Both photos are required"));
   const {error} = await supabase.rpc('submit_wrap_photos', {
     p_contract: contractId,
     p_left: leftPath,
@@ -1046,8 +1126,21 @@ export const getServiceLocation = async () => {
 
 export const sendServiceVisit = async ({serviceId, contractId, visitAt}) => {
     const {data, error} = await supabase.functions.invoke('send_service_visit', {
-        body: {serviceId, contractId, visitAt: visitAt.toISOString()}});
-    if (error) throw error;
+        body: {serviceId, contractId, visitAt: visitAt.toISOString()},
+    });
+    if (error) {
+        const response = error.context;
+        const errorBody = response && typeof response.clone === 'function'
+            ? await response.clone().json().catch(() => null)
+            : null;
+
+        if (typeof errorBody?.message === 'string') {
+            const code = typeof errorBody.code === 'string' ? ` (${errorBody.code})` : '';
+            throw new Error(`${errorBody.message}${code}`);
+        }
+
+        throw error;
+    }
     return data;
 };
 
@@ -1056,7 +1149,9 @@ export const sendServiceVisit = async ({serviceId, contractId, visitAt}) => {
 export const logout = async () => {
         await stopBackgroundLocationTracking();
         const {error} = await supabase.auth.signOut();
+        const language = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY) || getLanguage();
         await AsyncStorage.clear();
+    await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     await AsyncStorage.setItem('howItWorksCompleted', 'true');
 
         return {error};

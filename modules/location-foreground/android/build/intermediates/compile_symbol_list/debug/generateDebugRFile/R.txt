@@ -1,0 +1,1 @@
+int drawable ic_live_tracking 0x0

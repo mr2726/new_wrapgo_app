@@ -1,4 +1,6 @@
-import {View, Text, StyleSheet, Pressable} from "react-native";
+import {t} from '../../i18n/translate';
+import {View, StyleSheet, Pressable} from "react-native";
+import {Text} from './LocalizedText';
 import React from "react";
 import { colors, radius, spacing, typography } from "../../styles/theme";
 
@@ -8,7 +10,7 @@ export const Chart = ({ data }) => {
   const hasData = Array.isArray(data) && data.length > 0;
 
   const chartData = hasData ? data.map((item, index) => ({
-    label: item?.label || item?.lable || `Week ${index + 1}`,
+    label: item?.label || item?.lable || t("Week {number}", {number: index + 1}),
     value: Number(item?.value) || 0,
     displayData: item?.data,
   })) : [];
@@ -64,7 +66,7 @@ export const Chart = ({ data }) => {
                 {isActive && (
                   <View style={styles.activeValueWrap}>
                     <View style={styles.activeValueBubble}>
-                      <Text style={styles.activeValueText}>{getActiveDisplayValue(item)}</Text>
+                      <Text style={styles.activeValueText}>{t(getActiveDisplayValue(item))}</Text>
                     </View>
                     <View style={styles.activeBubbleArrow} />
                   </View>
@@ -79,14 +81,14 @@ export const Chart = ({ data }) => {
                   </View>
                 </Pressable>
 
-                <Text style={[styles.weekLabel, isActive && styles.weekLabelActive]}>{item.label}</Text>
+                <Text style={[styles.weekLabel, isActive && styles.weekLabelActive]}>{t(item.label)}</Text>
               </View>
             );
           })}
         </View>
       ) : (
         <View style={styles.noDataContainer}>
-          <Text style={styles.noDataText}>No data yet</Text>
+          <Text style={styles.noDataText}>{t("No data yet")}</Text>
         </View>
       )}
 
